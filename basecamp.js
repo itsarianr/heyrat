@@ -129,19 +129,18 @@ function gateOpen(req) {
   return value === 'ok';
 }
 
-function setGate(res, req) {
-  const secure = req.secure ? '; Secure' : '';
-  res.append(
-    'Set-Cookie',
-    `heyrat_basecamp=${signGate('ok')}; Max-Age=1209600; Path=/basecamp; HttpOnly; SameSite=Lax${secure}`
-  );
+function cookieFlags(req) {
+  const secure =
+    process.env.NODE_ENV === 'production' || req.secure ? '; Secure' : '';
+  return `; Path=/basecamp; HttpOnly; SameSite=Lax${secure}`;
 }
 
-function clearGate(res) {
-  res.append(
-    'Set-Cookie',
-    'heyrat_basecamp=; Max-Age=0; Path=/basecamp; HttpOnly; SameSite=Lax'
-  );
+function setGate(res, req) {
+  res.append('Set-Cookie', `heyrat_basecamp=${signGate('ok')}; Max-Age=1209600${cookieFlags(req)}`);
+}
+
+function clearGate(res, req) {
+  res.append('Set-Cookie', `heyrat_basecamp=; Max-Age=0${cookieFlags(req || { secure: false })}`);
 }
 
 function ensureBasecamp(req, res, next) {
@@ -203,7 +202,7 @@ router.post('/login', (req, res) => {
 });
 
 router.post('/logout', (req, res) => {
-  clearGate(res);
+  clearGate(res, req);
   res.redirect('/basecamp/login');
 });
 
@@ -466,7 +465,8 @@ async function trackVisit(req, res, next) {
     let visitorId = readCookie(req, 'heyrat_vid');
     if (!/^[a-f0-9]{32}$/.test(visitorId)) {
       visitorId = crypto.randomBytes(16).toString('hex');
-      const secure = req.secure ? '; Secure' : '';
+      const secure =
+        process.env.NODE_ENV === 'production' || req.secure ? '; Secure' : '';
       res.append(
         'Set-Cookie',
         `heyrat_vid=${visitorId}; Max-Age=34560000; Path=/; HttpOnly; SameSite=Lax${secure}`
