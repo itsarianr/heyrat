@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title><%= title %> — قرارگاه</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body class="camp">
+  <div class="camp-shell">
+    <aside class="camp-side">
+      <a class="camp-mark" href="/basecamp">قرارگاه</a>
+      <nav class="camp-nav" aria-label="قرارگاه">
+        <a href="/basecamp" <%= section === 'reading' ? 'aria-current="page"' : '' %>>خواندن</a>
+        <a href="/basecamp/people" <%= section === 'people' ? 'aria-current="page"' : '' %>>آدم‌ها</a>
+      </nav>
+      <form class="camp-logout" action="/basecamp/logout" method="post">
+        <button type="submit">خروج</button>
+      </form>
+    </aside>
+    <main class="camp-main">

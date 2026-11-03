@@ -1,0 +1,46 @@
+<%- include('partials/open', { title: person ? (person.display_name || 'بدون نام') : 'پیدا نشد', section }) %>
+
+<% if (!person) { %>
+  <h1>پیدا نشد</h1>
+<% } else { %>
+  <h1><%= person.display_name || 'بدون نام' %></h1>
+  <p class="muted ltr"><%= person.email %></p>
+
+  <section class="stats stats--4">
+    <article class="stat">
+      <h2>پیوستن</h2>
+      <p class="stat-value stat-value--date"><%= when(person.created_at) %></p>
+    </article>
+    <article class="stat">
+      <h2>آخرین حضور</h2>
+      <p class="stat-value stat-value--date"><%= when(person.last_seen) %></p>
+    </article>
+    <article class="stat">
+      <h2>نوشته</h2>
+      <p class="stat-value"><%= fa(person.notes) %></p>
+    </article>
+    <article class="stat">
+      <h2>پسند</h2>
+      <p class="stat-value"><%= fa(person.likes) %></p>
+    </article>
+  </section>
+
+  <section class="panel">
+    <h2>نوشته‌ها</h2>
+    <% if (notes.length === 0) { %>
+      <p class="camp-empty">نوشته‌ای نیست.</p>
+    <% } else { %>
+      <ul class="note-list">
+        <% notes.forEach(note => { %>
+          <li>
+            <a href="<%= note.href %>"><%= note.section_title %></a>
+            <span class="muted"><%= note.poet_name %> · <%= when(note.created_at) %> · <%= fa(note.like_count) %> پسند</span>
+            <% if (note.body) { %><p><%= note.body %></p><% } %>
+          </li>
+        <% }) %>
+      </ul>
+    <% } %>
+  </section>
+<% } %>
+
+<%- include('partials/close') %>

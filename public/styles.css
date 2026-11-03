@@ -2338,3 +2338,403 @@ footer {
   flex-shrink: 0;
   color: color-mix(in srgb, var(--theme-text) 40%, transparent);
 }
+
+/* --- Basecamp --- */
+body.camp {
+  max-width: none;
+  width: auto;
+  margin: 0;
+  padding: 0;
+  background: #f3f4f6;
+  color: #111827;
+  min-height: 100vh;
+  line-height: 1.5;
+  caret-color: #111827;
+}
+body.camp ::selection {
+  background: #dbeafe;
+  color: #111827;
+}
+body.camp :focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+}
+
+.camp-shell {
+  display: flex;
+  min-height: 100vh;
+  width: 100%;
+}
+.camp-side {
+  width: 220px;
+  flex-shrink: 0;
+  background: #fff;
+  border-left: 1px solid #e5e7eb;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 20px 12px;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  box-sizing: border-box;
+}
+.camp-mark {
+  color: #111827;
+  text-decoration: none;
+  font-size: 1.05rem;
+  font-weight: 700;
+  padding: 6px 10px 14px;
+}
+.camp-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.camp-nav a,
+.camp-logout button {
+  display: block;
+  width: 100%;
+  text-align: right;
+  color: #374151;
+  background: transparent;
+  border: none;
+  border-radius: 8px;
+  padding: 8px 10px;
+  font: inherit;
+  font-size: 0.95rem;
+  text-decoration: none;
+  cursor: pointer;
+}
+.camp-nav a:hover,
+.camp-logout button:hover {
+  background: #f3f4f6;
+}
+.camp-nav a[aria-current="page"] {
+  background: #eff4ff;
+  color: #1d4ed8;
+  font-weight: 650;
+}
+.camp-logout {
+  margin: auto 0 0;
+}
+.camp-logout button {
+  color: #6b7280;
+}
+
+.camp-main {
+  flex: 1;
+  min-width: 0;
+  max-width: 1120px;
+  padding: 28px;
+  box-sizing: border-box;
+}
+.camp-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 16px;
+}
+.camp-main h1,
+.camp-login h1 {
+  font-size: 1.35rem;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.02em;
+  margin: 0 0 16px;
+  color: #111827;
+}
+.camp-head h1 {
+  margin: 0;
+}
+.camp-filter {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px;
+  background: #e5e7eb;
+  border-radius: 8px;
+  gap: 2px;
+}
+.camp-filter a {
+  color: #374151;
+  text-decoration: none;
+  font-size: 0.85rem;
+  font-weight: 600;
+  line-height: 1;
+  padding: 7px 12px;
+  border-radius: 6px;
+}
+.camp-filter a:hover {
+  color: #111827;
+}
+.camp-filter a[aria-current="true"] {
+  background: #fff;
+  color: #111827;
+  box-shadow: 0 1px 2px rgba(17, 24, 39, 0.08);
+}
+.muted {
+  margin: -8px 0 16px;
+  color: #4b5563;
+  font-size: 0.92rem;
+}
+.camp-empty {
+  margin: 0;
+  color: #4b5563;
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+}
+.stats--4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.stat {
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  padding: 14px 16px 12px;
+  box-shadow: 0 1px 2px rgba(17, 24, 39, 0.04);
+}
+.stat h2 {
+  margin: 0 0 6px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #4b5563;
+}
+.stat-value {
+  margin: 0;
+  font-size: 1.7rem;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  color: #111827;
+}
+.stat-value--date {
+  font-size: 1rem;
+  font-weight: 650;
+  letter-spacing: 0;
+  line-height: 1.45;
+}
+
+.panel {
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  padding: 16px 16px 12px;
+  margin-top: 16px;
+  box-shadow: 0 1px 2px rgba(17, 24, 39, 0.04);
+}
+.panel h2 {
+  margin: 0 0 14px;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: #111827;
+}
+
+.chart {
+  display: flex;
+  align-items: stretch;
+  gap: 3px;
+  height: 196px;
+  direction: ltr;
+}
+.chart-col {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.chart-plot {
+  flex: 1;
+  display: flex;
+  align-items: flex-end;
+  border-bottom: 1px solid #e5e7eb;
+}
+.chart-bar {
+  width: 100%;
+  background: #2563eb;
+  border-radius: 3px 3px 0 0;
+}
+.chart-plot:hover .chart-bar {
+  background: #1d4ed8;
+}
+.chart-tick {
+  height: 18px;
+  margin-top: 6px;
+  text-align: center;
+  font-size: 0.68rem;
+  line-height: 18px;
+  color: #4b5563;
+  font-variant-numeric: tabular-nums;
+}
+
+.camp-scroll {
+  overflow-x: auto;
+  max-width: 100%;
+  scrollbar-width: thin;
+  scrollbar-color: #d1d5db transparent;
+}
+.grid {
+  width: 100%;
+  border-collapse: collapse;
+}
+.grid--people {
+  min-width: 46rem;
+}
+.grid th,
+.grid td {
+  text-align: right;
+  padding: 10px 12px;
+  border-bottom: 1px solid #f0f1f3;
+  font-weight: 450;
+  font-size: 0.92rem;
+  vertical-align: middle;
+}
+.grid thead th {
+  font-size: 0.78rem;
+  font-weight: 650;
+  color: #4b5563;
+  border-bottom-color: #e5e7eb;
+}
+.grid tbody tr:last-child td {
+  border-bottom: none;
+}
+.grid tbody tr:hover {
+  background: #f9fafb;
+}
+.grid .num {
+  text-align: center;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  width: 5rem;
+}
+.grid a,
+.note-list a {
+  color: #1d4ed8;
+  text-decoration: none;
+}
+.grid a:hover,
+.note-list a:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+.ltr {
+  direction: ltr;
+  unicode-bidi: isolate;
+  text-align: right;
+}
+
+.note-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.note-list li {
+  padding: 12px 0;
+  border-bottom: 1px solid #f0f1f3;
+}
+.note-list li:last-child {
+  border-bottom: none;
+}
+.note-list a {
+  font-weight: 650;
+}
+.note-list .muted {
+  display: block;
+  margin: 4px 0 0;
+}
+.note-list p {
+  margin: 8px 0 0;
+  white-space: pre-wrap;
+  max-width: 68ch;
+}
+
+.camp-login {
+  width: min(360px, calc(100% - 32px));
+  margin: 12vh auto 0;
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  padding: 28px 24px 24px;
+  box-shadow: 0 1px 2px rgba(17, 24, 39, 0.04);
+  box-sizing: border-box;
+}
+.camp-error {
+  margin: 0 0 16px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #fef2f2;
+  color: #991b1b;
+}
+.camp-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.camp-label {
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+.camp-form .btn--primary {
+  background: #2563eb;
+  border-color: #2563eb;
+  color: #fff;
+  margin-top: 6px;
+}
+.camp-form .btn--primary:hover {
+  background: #1d4ed8;
+  color: #fff;
+}
+body.camp .auth-input:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+}
+
+@media (max-width: 1100px) {
+  .stats,
+  .stats--4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 760px) {
+  .camp-shell {
+    display: block;
+  }
+  .camp-side {
+    width: auto;
+    height: auto;
+    position: sticky;
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 12px;
+    border-left: none;
+    border-bottom: 1px solid #e5e7eb;
+  }
+  .camp-mark {
+    padding: 0 8px 0 0;
+  }
+  .camp-nav {
+    flex-direction: row;
+    gap: 4px;
+  }
+  .camp-nav a,
+  .camp-logout button {
+    width: auto;
+  }
+  .camp-logout {
+    margin: 0;
+    margin-inline-start: auto;
+  }
+  .camp-main {
+    padding: 18px 14px 32px;
+  }
+  .chart {
+    height: 160px;
+  }
+}

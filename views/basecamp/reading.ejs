@@ -1,0 +1,77 @@
+<%- include('partials/open', { title: 'خواندن', section }) %>
+
+<div class="camp-head">
+  <h1>خواندن</h1>
+  <div class="camp-filter" role="group" aria-label="بازه">
+    <a href="/basecamp?range=today" <%= range.key === 'today' ? 'aria-current="true"' : '' %>>امروز</a>
+    <a href="/basecamp?range=7" <%= range.key === '7' ? 'aria-current="true"' : '' %>>۷ روز</a>
+    <a href="/basecamp?range=30" <%= range.key === '30' ? 'aria-current="true"' : '' %>>۳۰ روز</a>
+  </div>
+</div>
+
+<section class="stats">
+  <article class="stat">
+    <h2>بازدید</h2>
+    <p class="stat-value"><%= fa(stats.visits) %></p>
+  </article>
+  <article class="stat">
+    <h2>بازدیدکننده</h2>
+    <p class="stat-value"><%= fa(stats.visitors) %></p>
+  </article>
+  <article class="stat">
+    <h2>حساب تازه</h2>
+    <p class="stat-value"><%= fa(stats.accounts) %></p>
+  </article>
+  <article class="stat">
+    <h2>نوشته</h2>
+    <p class="stat-value"><%= fa(stats.notes) %></p>
+  </article>
+  <article class="stat">
+    <h2>پسند</h2>
+    <p class="stat-value"><%= fa(stats.likes) %></p>
+  </article>
+</section>
+
+<section class="panel">
+  <h2>بازدید روزانه</h2>
+  <div class="chart" role="img" aria-label="بازدید روزانه <%= range.label %>">
+    <% days.forEach(day => { %>
+      <div class="chart-col">
+        <div class="chart-plot" title="<%= day.label %> · <%= fa(day.n) %>">
+          <div class="chart-bar" style="height: <%= day.height %>%"></div>
+        </div>
+        <span class="chart-tick"><%= day.showTick ? day.tick : '' %></span>
+      </div>
+    <% }) %>
+  </div>
+</section>
+
+<section class="panel">
+  <h2>شعرها</h2>
+  <% if (poems.length === 0) { %>
+    <p class="camp-empty">نوشته‌ای نیست.</p>
+  <% } else { %>
+    <div class="camp-scroll">
+      <table class="grid">
+        <thead>
+          <tr>
+            <th scope="col">شعر</th>
+            <th scope="col">شاعر</th>
+            <th class="num" scope="col">نوشته</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% poems.forEach(poem => { %>
+            <tr>
+              <td><a href="<%= poem.href %>"><%= poem.section_title %></a></td>
+              <td><%= poem.poet_name %></td>
+              <td class="num"><%= fa(poem.notes) %></td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  <% } %>
+</section>
+
+<%- include('partials/close') %>

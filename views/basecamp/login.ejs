@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>ورود — قرارگاه</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body class="camp">
+  <main class="camp-login">
+    <h1>قرارگاه</h1>
+
+    <% if (!configured) { %>
+      <p class="camp-error" role="alert">رمز قرارگاه هنوز تنظیم نشده.</p>
+    <% } else if (error) { %>
+      <p class="camp-error" id="basecamp-error" role="alert"><%= error %></p>
+    <% } %>
+
+    <form class="camp-form" action="/basecamp/login" method="post">
+      <input type="hidden" name="next" value="<%= nextUrl %>">
+      <label class="camp-label" for="basecamp-password">رمز</label>
+      <input
+        id="basecamp-password"
+        name="password"
+        type="password"
+        class="auth-input"
+        autocomplete="current-password"
+        spellcheck="false"
+        required
+        <%= configured ? '' : 'disabled' %>
+        <%= error ? 'aria-invalid="true"' : '' %>
+        <% if (error) { %>aria-describedby="basecamp-error"<% } %>
+      >
+      <button type="submit" class="btn btn--primary auth-submit" <%= configured ? '' : 'disabled' %>>ورود</button>
+    </form>
+  </main>
+</body>
+</html>

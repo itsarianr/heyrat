@@ -1,0 +1,7 @@
+User-agent: *
+Disallow: /basecamp
+Disallow: /auth/
+Disallow: /profile/
+Disallow: /api/
+
+Sitemap: https://heyraan.com/sitemap.xml

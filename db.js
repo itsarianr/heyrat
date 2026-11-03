@@ -59,6 +59,17 @@ db.serialize(() => {
     )
   `);
 
+  db.run(`
+    CREATE TABLE IF NOT EXISTS visits (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      visited_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      path TEXT NOT NULL,
+      user_id INTEGER,
+      visitor_id TEXT
+    )
+  `);
+  db.run('CREATE INDEX IF NOT EXISTS idx_visits_visited_at ON visits (visited_at)');
+  db.run('CREATE INDEX IF NOT EXISTS idx_visits_user_id ON visits (user_id)');
 });
 
 function run(sql, params = []) {

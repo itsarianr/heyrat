@@ -1,0 +1,39 @@
+<%- include('partials/open', { title: 'آدم‌ها', section }) %>
+
+<h1>آدم‌ها</h1>
+
+<section class="panel">
+  <% if (people.length === 0) { %>
+    <p class="camp-empty">کسی نیست.</p>
+  <% } else { %>
+    <% if (truncated) { %><p class="camp-empty">۲۰۰ حساب تازه‌تر</p><% } %>
+    <div class="camp-scroll">
+      <table class="grid grid--people">
+        <thead>
+          <tr>
+            <th scope="col">نام</th>
+            <th scope="col">ایمیل</th>
+            <th scope="col">پیوستن</th>
+            <th scope="col">آخرین حضور</th>
+            <th class="num" scope="col">نوشته</th>
+            <th class="num" scope="col">پسند</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% people.forEach(person => { %>
+            <tr>
+              <td><a href="/basecamp/people/<%= person.id %>"><%= person.display_name || 'بدون نام' %></a></td>
+              <td class="ltr"><%= person.email %></td>
+              <td><%= when(person.created_at) %></td>
+              <td><%= when(person.last_seen) %></td>
+              <td class="num"><%= fa(person.notes) %></td>
+              <td class="num"><%= fa(person.likes) %></td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  <% } %>
+</section>
+
+<%- include('partials/close') %>

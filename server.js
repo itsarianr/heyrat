@@ -6,11 +6,23 @@ const session = require('express-session');
 const database = require('./db');
 const poems = require('./poems');
 const { passport, ensureAuthenticated } = require('./auth');
+const { trackVisit, basecampRouter } = require('./basecamp');
 const { run, get, all } = database;
 
 const app = express();
 const PORT = process.env.PORT || 5000;
+const isProduction = process.env.NODE_ENV === 'production';
 
+if (isProduction && !process.env.SESSION_SECRET) {
+  console.error('SESSION_SECRET is required in production');
+  process.exit(1);
+}
+if (isProduction && !process.env.BASECAMP_PASSWORD) {
+  console.error('BASECAMP_PASSWORD is required in production');
+  process.exit(1);
+}
+
+app.set('trust proxy', 1);
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'views'));
 
@@ -24,7 +36,12 @@ app.use(
   session({
     secret: SESSION_SECRET,
     resave: false,
-    saveUninitialized: false
+    saveUninitialized: false,
+    cookie: {
+      httpOnly: true,
+      sameSite: 'lax',
+      secure: isProduction
+    }
   })
 );
 
@@ -35,6 +52,9 @@ app.use((req, res, next) => {
   res.locals.currentUser = req.user || null;
   next();
 });
+
+app.use(trackVisit);
+app.use('/basecamp', basecampRouter);
 
 function maybeRedirectPoetry(req, res, poetId, bookId, sectionId) {
   if (poems.isCanonicalPath(poetId, sectionId)) {
