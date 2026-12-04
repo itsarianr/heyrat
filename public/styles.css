@@ -583,7 +583,8 @@ body.page-auth > footer {
   border-radius: 12px;
   color: var(--theme-text);
   font-family: inherit;
-  font-size: 1em;
+  /* 16px stops iOS Safari from zooming the page on focus. */
+  font-size: 16px;
   text-align: left;
   direction: ltr;
   transition: border-color 0.18s ease, box-shadow 0.18s ease;
@@ -689,7 +690,7 @@ body.page-auth > footer {
 .auth-url-prefix {
   flex: 0 0 auto;
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', monospace;
-  font-size: 0.95em;
+  font-size: 16px;
   color: color-mix(in srgb, var(--theme-text) 55%, transparent);
   white-space: nowrap;
   user-select: none;
@@ -704,7 +705,8 @@ body.page-auth > footer {
   background: transparent;
   color: var(--theme-text);
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', monospace;
-  font-size: 0.95em;
+  /* 16px stops iOS Safari from zooming the page on focus. */
+  font-size: 16px;
   text-align: left;
   direction: ltr;
 }
@@ -1060,7 +1062,7 @@ body.page-auth > footer {
 }
 
 .profile-section__empty {
-  margin: 0;
+  margin: 0 0 24px;
   opacity: 0.55;
   font-size: 0.95em;
 }
@@ -1078,7 +1080,7 @@ body.page-auth > footer {
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 30px 24px;
+  padding: 26px 14px 18px;
   margin-bottom: 24px;
   border-radius: 12px;
   overflow: hidden;
@@ -1111,7 +1113,7 @@ body.page-auth > footer {
 
 .mind-verse__line {
   margin: 0;
-  font-size: 1.2em;
+  font-size: 1rem;
   line-height: 2.2;
   text-wrap: balance;
 }
