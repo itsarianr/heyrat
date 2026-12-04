@@ -370,9 +370,9 @@
       const result = await apiSetMindCouplet(coupletData);
       if (!result) return null;
       if (result.unchanged) {
-        showCoupletToast('این بیت همین حالا حال این روزهاست.');
+        showCoupletToast('این بیت همین حالا حال است.');
       } else {
-        showCoupletToast('به عنوان حال این روزها تنظیم شد.');
+        showCoupletToast('به عنوان حال تنظیم شد.');
       }
       return result;
     } catch (err) {
@@ -612,6 +612,34 @@
     });
   }
 
+  async function removeFromTreasure(coupletData) {
+    if (!coupletData) {
+      throw new Error('این بیت کامل نیست.');
+    }
+    const coupletId = [
+      coupletData.poetId,
+      coupletData.bookId,
+      coupletData.sectionId,
+      coupletData.coupletIndex
+    ].join('-');
+
+    if (usesServerFavorites()) {
+      let liked;
+      try {
+        liked = await apiToggleFavorite(coupletData, true);
+      } catch (err) {
+        if (err && err.message && /[\u0600-\u06FF]/.test(err.message)) throw err;
+        throw new Error('حذف نشد. دوباره تلاش کنید.');
+      }
+      if (liked !== false) {
+        throw new Error('حذف نشد. دوباره تلاش کنید.');
+      }
+    } else {
+      removeFavorite(coupletId);
+    }
+    return true;
+  }
+
   // Expose favorites API for inline scripts (favorites page)
   window.Favorites = {
     getFavorites,
@@ -621,6 +649,7 @@
     isFavorite,
     importLocalFavoritesIfNeeded,
     usesServerFavorites,
+    removeFromTreasure,
     setMindCouplet: setMindCoupletFromTreasure,
     showToast: showCoupletToast
   };

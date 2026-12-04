@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <%- include('../partials/header', { includePwaMeta: true }) %>
   <title><%= typeof isEdit !== 'undefined' && isEdit ? 'ویرایش پروفایل' : 'ساخت پروفایل' %> - حیران</title>
-  <link rel="stylesheet" href="/styles.css?v=2">
+  <link rel="stylesheet" href="/styles.css">
 </head>
 <body class="page-auth">
   <%- include('../partials/header') %>
@@ -94,6 +94,7 @@
                     <span class="avatar-picker__face">
                       <%- include('../partials/avatar-svg', { avatar: id, className: 'avatar-svg' }) %>
                     </span>
+                    <span class="avatar-picker__name"><%= avatarLabels[id] || id %></span>
                   </label>
                 <% }) %>
               </div>
@@ -113,6 +114,6 @@
 
   <%- include('../partials/footer') %>
 
-  <script src="/client.js?v=2"></script>
+  <script src="/client.js"></script>
 </body>
 </html>

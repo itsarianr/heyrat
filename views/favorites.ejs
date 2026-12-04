@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <%- include('partials/header', { includePwaMeta: true }) %>
   <title>گنجینه - حیران</title>
-  <link rel="stylesheet" href="/styles.css?v=2" />
+  <link rel="stylesheet" href="/styles.css" />
 </head>
 <body>
   <%- include('partials/header') %>
@@ -33,6 +33,34 @@
         <p class="treasure-login-hint__text">گنجینهٔ شما به حسابتان متصل شد.</p>
       </aside>
       <div class="treasure-stats__chips" id="treasure-chips" role="tablist" aria-label="فیلتر بر اساس شاعر"></div>
+      <div class="treasure-search" id="treasure-search">
+        <label class="treasure-search__label" for="treasure-search-input">
+          <svg class="treasure-search__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="7"/>
+            <path d="m20 20-3.5-3.5"/>
+          </svg>
+          <span class="visually-hidden">جست‌وجو در گنجینه</span>
+        </label>
+        <input
+          type="search"
+          id="treasure-search-input"
+          class="treasure-search__input"
+          placeholder="جست‌وجو در گنجینه…"
+          autocomplete="off"
+          enterkeyhint="search"
+        />
+        <button
+          type="button"
+          class="treasure-search__clear"
+          id="treasure-search-clear"
+          hidden
+          aria-label="پاک کردن جست‌وجو"
+        >
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <path d="M18 6 6 18"/><path d="m6 6 12 12"/>
+          </svg>
+        </button>
+      </div>
     </section>
 
     <div id="favorites-container">
@@ -43,6 +71,10 @@
           <circle cx="10" cy="7" r="4"/>
         </svg>
         <p>ابیات موردعلاقه‌تان در گنجینهٔ شما ذخیره می‌شوند.</p>
+      </div>
+
+      <div id="treasure-search-empty" class="treasure-search-empty" hidden>
+        <p>نتیجه‌ای یافت نشد</p>
       </div>
 
       <div id="favorites-list">
@@ -76,10 +108,21 @@
                 <div class="treasure-item__menu-dropdown" role="menu" hidden data-treasure-menu-dropdown>
                   <button type="button" class="treasure-item__menu-item" role="menuitem" data-action="mind">
                     <svg class="treasure-item__menu-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                      <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
-                      <circle cx="12" cy="7" r="4"/>
+                      <path d="M18 5h4"/>
+                      <path d="M20 3v4"/>
+                      <path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/>
                     </svg>
-                    <span>انتخاب برای «حال این روزها»</span>
+                    <span>انتخاب برای «حال»</span>
+                  </button>
+                  <button type="button" class="treasure-item__menu-item treasure-item__menu-item--danger" role="menuitem" data-action="remove">
+                    <svg class="treasure-item__menu-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M3 6h18"/>
+                      <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+                      <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/>
+                      <line x1="10" x2="10" y1="11" y2="17"/>
+                      <line x1="14" x2="14" y1="11" y2="17"/>
+                    </svg>
+                    <span>حذف از گنجینه</span>
                   </button>
                 </div>
               </div>
@@ -97,24 +140,116 @@
 
   <%- include('partials/footer') %>
 
-  <script src="/client.js?v=2"></script>
+  <script src="/client.js"></script>
   <script>
     (function () {
       var isGuest = <%- serverFavorites ? 'false' : 'true' %>;
       var activePoet = 'all';
+      var searchQuery = '';
       var HINT_DISMISS_KEY = 'heyrat_treasure_login_hint_dismissed';
       var chipsBound = false;
+      var searchBound = false;
 
       function faNum(n) {
         return Number(n).toLocaleString('fa-IR');
       }
 
       function escapeHtml(text) {
-        return String(text || '')
+        return String(text == null ? '' : text)
           .replace(/&/g, '&amp;')
           .replace(/</g, '&lt;')
           .replace(/>/g, '&gt;')
           .replace(/"/g, '&quot;');
+      }
+
+      function normalizeSearchText(text) {
+        return String(text || '')
+          .toLowerCase()
+          .replace(/ي/g, 'ی')
+          .replace(/ك/g, 'ک')
+          .replace(/ۀ|ة/g, 'ه')
+          .replace(/[\u064B-\u065F\u0670\u200C\u200D]/g, '')
+          .replace(/\s+/g, ' ')
+          .trim();
+      }
+
+      function itemMatchesSearch(card, query) {
+        if (!query) return true;
+        var verses = Array.prototype.map.call(
+          card.querySelectorAll('.treasure-item__verse'),
+          function (el) { return el.dataset.raw || el.textContent; }
+        ).join(' ');
+        var haystack = normalizeSearchText([
+          card.dataset.poetName,
+          card.dataset.bookTitle,
+          card.dataset.sectionTitle,
+          verses
+        ].join(' '));
+        return haystack.indexOf(query) !== -1;
+      }
+
+      function queryToHighlightPattern(query) {
+        // Allow نیم‌فاصله / diacritics between letters so "می‌کند" still highlights.
+        var softMarks = '[\\u064B-\\u065F\\u0670\\u200C\\u200D]*';
+        var parts = normalizeSearchText(query)
+          .split('')
+          .map(function (ch) {
+            if (ch === 'ی') return '[یي]';
+            if (ch === 'ک') return '[کك]';
+            if (ch === 'ه') return '[هۀة]';
+            if (ch === ' ') return '\\s+';
+            return ch.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+          });
+
+        return parts.reduce(function (pattern, part, index) {
+          if (index === 0) return part;
+          if (part === '\\s+' || parts[index - 1] === '\\s+') return pattern + part;
+          return pattern + softMarks + part;
+        }, '');
+      }
+
+      function highlightSearchTerm(text, rawQuery) {
+        var source = String(text == null ? '' : text);
+        var query = normalizeSearchText(rawQuery);
+        if (!query) return escapeHtml(source);
+        var pattern = queryToHighlightPattern(rawQuery);
+        if (!pattern) return escapeHtml(source);
+        try {
+          var regex = new RegExp(pattern, 'gi');
+          var result = '';
+          var lastIndex = 0;
+          var match;
+          while ((match = regex.exec(source)) !== null) {
+            result += escapeHtml(source.slice(lastIndex, match.index));
+            result += '<mark class="treasure-search-hit">' + escapeHtml(match[0]) + '</mark>';
+            lastIndex = match.index + match[0].length;
+            if (match[0].length === 0) regex.lastIndex += 1;
+          }
+          result += escapeHtml(source.slice(lastIndex));
+          return result;
+        } catch (err) {
+          return escapeHtml(source);
+        }
+      }
+
+      function updateVerseHighlights(query) {
+        document.querySelectorAll('#favorites-list .treasure-item__verse').forEach(function (verse) {
+          if (!verse.dataset.raw) verse.dataset.raw = verse.textContent;
+          var raw = verse.dataset.raw;
+          if (!query) {
+            verse.textContent = raw;
+          } else {
+            verse.innerHTML = highlightSearchTerm(raw, query);
+          }
+        });
+      }
+
+      function updateSearchClearButton() {
+        var root = document.getElementById('treasure-search');
+        var clearBtn = document.getElementById('treasure-search-clear');
+        var filled = String(searchQuery || '').length > 0;
+        if (root) root.classList.toggle('treasure-search--filled', filled);
+        if (clearBtn) clearBtn.hidden = !filled;
       }
 
       function applyFontSize() {
@@ -150,10 +285,21 @@
               '<div class="treasure-item__menu-dropdown" role="menu" hidden data-treasure-menu-dropdown>' +
                 '<button type="button" class="treasure-item__menu-item" role="menuitem" data-action="mind">' +
                   '<svg class="treasure-item__menu-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
-                    '<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>' +
-                    '<circle cx="12" cy="7" r="4"/>' +
+                    '<path d="M18 5h4"/>' +
+                    '<path d="M20 3v4"/>' +
+                    '<path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/>' +
                   '</svg>' +
-                  '<span>انتخاب برای «حال این روزها»</span>' +
+                  '<span>انتخاب برای «حال»</span>' +
+                '</button>' +
+                '<button type="button" class="treasure-item__menu-item treasure-item__menu-item--danger" role="menuitem" data-action="remove">' +
+                  '<svg class="treasure-item__menu-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+                    '<path d="M3 6h18"/>' +
+                    '<path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>' +
+                    '<path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/>' +
+                    '<line x1="10" x2="10" y1="11" y2="17"/>' +
+                    '<line x1="14" x2="14" y1="11" y2="17"/>' +
+                  '</svg>' +
+                  '<span>حذف از گنجینه</span>' +
                 '</button>' +
               '</div>' +
             '</div>' +
@@ -191,14 +337,54 @@
       }
 
       function applyFilter() {
+        var query = normalizeSearchText(searchQuery);
+        var visibleCount = 0;
+        var totalCount = 0;
+
+        updateVerseHighlights(query);
+        updateSearchClearButton();
+
         document.querySelectorAll('#favorites-list .treasure-item').forEach(function (card) {
-          card.hidden = activePoet !== 'all' && card.dataset.poetId !== activePoet;
+          totalCount += 1;
+          var poetOk = activePoet === 'all' || card.dataset.poetId === activePoet;
+          var searchOk = itemMatchesSearch(card, query);
+          var show = poetOk && searchOk;
+          card.hidden = !show;
+          if (show) visibleCount += 1;
         });
+
         document.querySelectorAll('.treasure-chip').forEach(function (chip) {
           var on = chip.dataset.poet === activePoet;
           chip.classList.toggle('treasure-chip--active', on);
           chip.setAttribute('aria-selected', on ? 'true' : 'false');
         });
+
+        var searchEmpty = document.getElementById('treasure-search-empty');
+        if (searchEmpty) {
+          searchEmpty.hidden = !(totalCount > 0 && visibleCount === 0);
+        }
+      }
+
+      function bindTreasureSearch() {
+        var input = document.getElementById('treasure-search-input');
+        var clearBtn = document.getElementById('treasure-search-clear');
+        if (!input || searchBound) return;
+        searchBound = true;
+
+        input.addEventListener('input', function () {
+          searchQuery = input.value || '';
+          applyFilter();
+        });
+
+        if (clearBtn) {
+          clearBtn.addEventListener('click', function (event) {
+            event.preventDefault();
+            input.value = '';
+            searchQuery = '';
+            applyFilter();
+            input.focus();
+          });
+        }
       }
 
       function renderStats(options) {
@@ -336,6 +522,55 @@
             if (window.Favorites && window.Favorites.setMindCouplet) {
               window.Favorites.setMindCouplet(payload);
             }
+            return;
+          }
+
+          var removeBtn = event.target.closest('[data-action="remove"]');
+          if (removeBtn) {
+            event.preventDefault();
+            event.stopPropagation();
+            if (removeBtn.disabled) return;
+            var removeItem = removeBtn.closest('.treasure-item');
+            closeTreasureMenus();
+            var removePayload = coupletDataFromItem(removeItem);
+            if (!removePayload || Number.isNaN(removePayload.coupletIndex)) {
+              if (window.Favorites && window.Favorites.showToast) {
+                window.Favorites.showToast('این بیت کامل نیست.');
+              }
+              return;
+            }
+            if (!window.Favorites || typeof window.Favorites.removeFromTreasure !== 'function') {
+              if (window.Favorites && window.Favorites.showToast) {
+                window.Favorites.showToast('حذف نشد. دوباره تلاش کنید.');
+              }
+              return;
+            }
+            removeBtn.disabled = true;
+            window.Favorites.removeFromTreasure(removePayload).then(function (removed) {
+              if (!removed) throw new Error('حذف نشد. دوباره تلاش کنید.');
+              if (removeItem) removeItem.remove();
+              if (activePoet !== 'all') {
+                var stillVisible = document.querySelector(
+                  '#favorites-list .treasure-item[data-poet-id="' + activePoet + '"]'
+                );
+                if (!stillVisible) activePoet = 'all';
+              }
+              renderStats();
+              applyFontSize();
+              if (window.Favorites && window.Favorites.showToast) {
+                window.Favorites.showToast('از گنجینه حذف شد.');
+              }
+            }).catch(function (err) {
+              console.error('remove from treasure failed', err);
+              var message = err && err.message && /[\u0600-\u06FF]/.test(err.message)
+                ? err.message
+                : 'حذف نشد. دوباره تلاش کنید.';
+              if (window.Favorites && window.Favorites.showToast) {
+                window.Favorites.showToast(message);
+              }
+            }).then(function () {
+              removeBtn.disabled = false;
+            });
           }
         });
 
@@ -367,6 +602,7 @@
         }
 
         bindTreasureMenus();
+        bindTreasureSearch();
 
         var params = new URLSearchParams(window.location.search);
         var justSynced = !isGuest && params.get('synced') === '1';

@@ -8,7 +8,7 @@
   <meta property="og:title" content="<%= profileUser.username %> در حیران">
   <meta property="og:description" content="پروفایل شعرخوانی <%= profileUser.username %>">
   <meta property="og:url" content="https://heyraan.com/<%= profileUser.username %>">
-  <link rel="stylesheet" href="/styles.css?v=2">
+  <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
   <%- include('partials/header') %>
@@ -70,13 +70,28 @@
 
     <section class="profile-section">
       <div class="profile-section__heading">
-        <h3 class="profile-section__title">حال این روزها</h3>
+        <h3 class="profile-section__title">
+          <svg
+            class="profile-section__title-icon"
+            xmlns="http://www.w3.org/2000/svg"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.5"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+          </svg>
+          <span>حال</span>
+        </h3>
         <% if (mindPrevious && mindPrevious.length > 0) { %>
           <button
             type="button"
             class="profile-history-btn"
             data-mind-history-open
-            aria-label="قبلی‌های حال این روزها"
+            aria-label="تاریخچهٔ احوال"
             aria-haspopup="dialog"
             aria-controls="mind-history-sheet"
           >
@@ -123,7 +138,7 @@
           aria-labelledby="mind-history-sheet-title"
         >
           <div class="mind-history-sheet__header">
-            <h3 id="mind-history-sheet-title">قبلی‌ها</h3>
+            <h3 id="mind-history-sheet-title">تاریخچهٔ احوال</h3>
             <button
               type="button"
               class="mind-history-sheet__close"
@@ -133,21 +148,16 @@
           </div>
           <div class="mind-history-sheet__body">
             <% mindPrevious.forEach(function(data) { %>
-              <a href="/<%= data.poetId %>/<%= data.bookId %>/<%= data.sectionId %>" class="favorite-card favorite-card--compact mind-history-sheet__card">
-                <div class="favorite-couplet">
-                  <p class="verse verse-first"><%= data.verses[0] %></p>
-                  <p class="verse verse-second"><%= data.verses[1] %></p>
-                </div>
-                <div class="favorite-meta">
-                  <span><%= data.poetName %></span>
-                  <span class="separator">•</span>
-                  <span class="book-title"><%= data.bookTitle %></span>
-                  <% if (data.createdAtFormatted) { %>
-                    <span class="separator">•</span>
-                    <span class="mind-history-sheet__time"><%= data.createdAtFormatted %></span>
-                  <% } %>
-                </div>
-              </a>
+              <article class="treasure-item mind-history-sheet__card">
+                <a href="/<%= data.poetId %>/<%= data.bookId %>/<%= data.sectionId %>" class="treasure-item__link">
+                  <p class="treasure-item__verse"><%= data.verses[0] %></p>
+                  <p class="treasure-item__verse"><%= data.verses[1] %></p>
+                  <p class="treasure-item__meta">
+                    <span><%= data.poetName %> · <%= data.bookTitle %><% if (data.createdAtFormatted) { %> · <%= data.createdAtFormatted %><% } %></span>
+                    <svg class="treasure-item__chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+                  </p>
+                </a>
+              </article>
             <% }) %>
           </div>
         </div>
@@ -156,7 +166,24 @@
 
     <section class="profile-section">
       <div class="profile-section__heading">
-        <h3 class="profile-section__title">شاعران محبوب</h3>
+        <h3 class="profile-section__title">
+          <svg
+            class="profile-section__title-icon"
+            xmlns="http://www.w3.org/2000/svg"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.5"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M14.086 18.412A2 2 0 0 1 12.67 19H5v-7.672a2 2 0 0 1 .586-1.414L11.75 3.75a6 6 0 1 1 8.49 8.49z" />
+            <path d="M16 8 2 22" />
+            <path d="M17.488 15H9" />
+          </svg>
+          <span>شاعران محبوب</span>
+        </h3>
       </div>
       <% if (!topPoets || topPoets.length === 0) { %>
         <p class="profile-section__empty">هنوز بیتی پسندیده نشده است.</p>
@@ -179,7 +206,7 @@
 
   <%- include('partials/footer') %>
 
-  <script src="/client.js?v=2"></script>
+  <script src="/client.js"></script>
   <script>
     (function () {
       <% if (isOwner) { %>

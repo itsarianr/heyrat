@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <%- include('partials/header', { includePwaMeta: true }) %>
   <title><%= poet.name %> - <%= book.title %> - <%= section.title %> - حیران</title>
-  <link rel="stylesheet" href="/styles.css?v=2" />
+  <link rel="stylesheet" href="/styles.css" />
 </head>
 <body class="page-poem">
   <%- include('partials/header') %>
@@ -275,7 +275,7 @@
       window.POEM_DATA = null;
     }
   </script>
-  <script src="/client.js?v=2"></script>
+  <script src="/client.js"></script>
   <script>
     function handleHighlight() {
       const params = new URLSearchParams(window.location.search);

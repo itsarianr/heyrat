@@ -211,7 +211,6 @@ function loginAndRedirect(req, res, next, user) {
         next(saveErr);
         return;
       }
-      console.log('[auth] session saved', { sessionID: req.sessionID });
       redirectAfterAuth(req, res);
     });
   });
