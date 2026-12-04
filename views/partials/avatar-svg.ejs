@@ -1,0 +1,29 @@
+<%
+  const avatarId = typeof avatar !== 'undefined' ? avatar : 'water';
+  const svgClass = typeof className !== 'undefined' && className ? className : 'avatar-svg';
+%>
+<% if (avatarId === 'earth') { %>
+  <svg class="<%= svgClass %>" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <circle cx="32" cy="32" r="28" stroke="currentColor" stroke-width="2"/>
+    <path d="M14 44 L24 28 L30 36 L40 20 L50 44" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>
+<% } else if (avatarId === 'wind') { %>
+  <svg class="<%= svgClass %>" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <circle cx="32" cy="32" r="28" stroke="currentColor" stroke-width="2"/>
+    <path d="M16 24 H38 C42 24 42 30 38 30" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M16 32 H44 C48 32 48 38 44 38" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M16 40 H34 C38 40 38 46 34 46" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>
+<% } else if (avatarId === 'fire') { %>
+  <svg class="<%= svgClass %>" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <circle cx="32" cy="32" r="28" stroke="currentColor" stroke-width="2"/>
+    <path d="M32 15 C29 23 23 27 23 36 C23 42.075 27.373 47 32 47 C36.627 47 41 42.075 41 36 C41 30 37.5 26 35 22 C36.5 27 34 31 32 31 C30.5 27 31 21 32 15 Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>
+<% } else { %>
+  <svg class="<%= svgClass %>" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <circle cx="32" cy="32" r="28" stroke="currentColor" stroke-width="2"/>
+    <path d="M18 26 C22 30 26 22 30 26 C34 30 38 22 42 26" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M18 32 C22 36 26 28 30 32 C34 36 38 28 42 32" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M18 38 C22 42 26 34 30 38 C34 42 38 34 42 38" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>
+<% } %>

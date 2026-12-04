@@ -5,7 +5,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="application-name" content="Heyraan">
 <meta name="theme-color" content="#1d1837">
-<link rel="apple-touch-icon" href="/icon.svg">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preload" href="/Ravi-VF.ttf" as="font" type="font/ttf" crossorigin>
 <meta property="og:site_name" content="Heyraan">
 <meta property="og:type" content="website">
@@ -20,6 +20,15 @@
 }
 </script>
 <% } else { %>
+<%
+  const profileHref = typeof accountPath !== 'undefined' ? accountPath : '/auth/login';
+  const profileLabel = currentUser ? 'پروفایل' : 'ورود';
+  const profileActive = typeof currentPath !== 'undefined' && currentPath && (
+    currentPath === profileHref ||
+    currentPath.startsWith('/auth') ||
+    currentPath.startsWith('/profile')
+  );
+%>
 <header>
   <script type="text/javascript">
     (function(c,l,a,r,i,t,y){
@@ -29,51 +38,48 @@
     })(window, document, "clarity", "script", "u2dut8w37e");
   </script>
 
-  <div class="color-picker" id="color-picker" style="display: none;">
+  <div class="color-picker" id="color-picker" aria-hidden="true" hidden>
     <div class="color-options" id="color-options"></div>
   </div>
 
   <div class="header-content">
     <div class="header-title-section">
       <h1>
-        <svg class="header-logo-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/>
-          <path d="m3.3 7 8.7 5 8.7-5"/>
-          <path d="M12 22V12"/>
-        </svg>
-        <a href="/">حیران</a>
+        <a href="/" class="header-brand">
+          <span class="header-logo-icon" aria-hidden="true"></span>
+          <span>حیران</span>
+        </a>
       </h1>
-      <p class="subtitle">مجموعه اشعار فارسی</p>
     </div>
     <nav class="header-nav">
-      <a href="/" class="header-nav__link <%= typeof currentPath !== 'undefined' && currentPath === '/' ? 'header-nav__link--active' : '' %>">خانه</a>
-      <a href="/feed" class="header-nav__link <%= typeof currentPath !== 'undefined' && currentPath === '/feed' ? 'header-nav__link--active' : '' %>">دل‌نوشته‌ها</a>
-      <a href="/favorites" class="header-nav__link <%= typeof currentPath !== 'undefined' && currentPath === '/favorites' ? 'header-nav__link--active' : '' %>">علاقه‌مندی‌ها</a>
-      <a href="/profile/display-name" class="header-nav__link <%= typeof currentPath !== 'undefined' && currentPath && currentPath.startsWith('/profile') ? 'header-nav__link--active' : '' %>">
-        <% if (currentUser) { %>
-          <%= currentUser.display_name || currentUser.email %>
-        <% } else { %>
-          حساب
-        <% } %>
-      </a>
-    </nav>
-
-    <div class="header-actions">
-      <button class="theme-toggle" id="theme-toggle" aria-label="تغییر رنگ پس‌زمینه">
-        <svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M18.37 2.63 14 7l-1.59-1.59a2 2 0 0 0-2.82 0L8 7l9 9 2.59-2.59a2 2 0 0 0 0-2.82L17 10l4.37-4.37a2.12 2.12 0 1 0-3-3Z"></path>
-          <path d="M9 8c-2 3-4 3.5-7 4l8 10c2-1 6-5 6-7"></path>
-          <path d="M14.5 17.5 4.5 15"></path>
+      <a href="/" class="header-nav__link <%= typeof currentPath !== 'undefined' && currentPath === '/' ? 'header-nav__link--active' : '' %>">
+        <svg class="header-nav__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+          <polyline points="9 22 9 12 15 12 15 22"></polyline>
         </svg>
-      </button>
-      <a href="/profile/display-name" class="header-account" aria-label="حساب کاربری">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <span>خانه</span>
+      </a>
+      <a href="/search" class="header-nav__link <%= typeof currentPath !== 'undefined' && currentPath === '/search' ? 'header-nav__link--active' : '' %>">
+        <svg class="header-nav__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="8"></circle>
+          <path d="m21 21-4.3-4.3"></path>
+        </svg>
+        <span>جست‌وجو</span>
+      </a>
+      <a href="/favorites" class="header-nav__link <%= typeof currentPath !== 'undefined' && currentPath === '/favorites' ? 'header-nav__link--active' : '' %>">
+        <svg class="header-nav__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+        </svg>
+        <span>گنجینه</span>
+      </a>
+      <a href="<%= profileHref %>" class="header-nav__link <%= profileActive ? 'header-nav__link--active' : '' %>">
+        <svg class="header-nav__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
           <circle cx="12" cy="7" r="4"></circle>
         </svg>
+        <span><%= profileLabel %></span>
       </a>
-    </div>
+    </nav>
   </div>
 </header>
 <% } %>
-

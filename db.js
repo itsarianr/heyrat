@@ -15,10 +15,32 @@ db.serialize(() => {
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       email TEXT UNIQUE,
       display_name TEXT,
+      password_hash TEXT,
+      username TEXT,
+      avatar TEXT,
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
       updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
     )
   `);
+
+  db.run('ALTER TABLE users ADD COLUMN password_hash TEXT', err => {
+    if (err && !/duplicate column/i.test(err.message)) {
+      console.error('Failed to add password_hash column:', err);
+    }
+  });
+  db.run('ALTER TABLE users ADD COLUMN username TEXT', err => {
+    if (err && !/duplicate column/i.test(err.message)) {
+      console.error('Failed to add username column:', err);
+    }
+  });
+  db.run('ALTER TABLE users ADD COLUMN avatar TEXT', err => {
+    if (err && !/duplicate column/i.test(err.message)) {
+      console.error('Failed to add avatar column:', err);
+    }
+  });
+  db.run(
+    'CREATE UNIQUE INDEX IF NOT EXISTS idx_users_username ON users (username) WHERE username IS NOT NULL'
+  );
 
   db.run(`
     CREATE TABLE IF NOT EXISTS posts (
@@ -58,6 +80,51 @@ db.serialize(() => {
       FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
     )
   `);
+
+  db.run(`
+    CREATE TABLE IF NOT EXISTS couplet_likes (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER NOT NULL,
+      poet_id TEXT NOT NULL,
+      book_id TEXT NOT NULL,
+      section_id TEXT NOT NULL,
+      couplet_index INTEGER NOT NULL,
+      poet_name TEXT NOT NULL,
+      book_title TEXT NOT NULL,
+      section_title TEXT,
+      verse_first TEXT NOT NULL,
+      verse_second TEXT NOT NULL,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      UNIQUE (user_id, poet_id, book_id, section_id, couplet_index),
+      FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+    )
+  `);
+  db.run('CREATE INDEX IF NOT EXISTS idx_couplet_likes_user_id ON couplet_likes (user_id)');
+  db.run(
+    'CREATE INDEX IF NOT EXISTS idx_couplet_likes_user_created ON couplet_likes (user_id, created_at DESC)'
+  );
+
+  db.run(`
+    CREATE TABLE IF NOT EXISTS mind_couplets (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER NOT NULL,
+      poet_id TEXT NOT NULL,
+      book_id TEXT NOT NULL,
+      section_id TEXT NOT NULL,
+      couplet_index INTEGER NOT NULL,
+      poet_name TEXT NOT NULL,
+      book_title TEXT NOT NULL,
+      section_title TEXT,
+      verse_first TEXT NOT NULL,
+      verse_second TEXT NOT NULL,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+    )
+  `);
+  db.run('CREATE INDEX IF NOT EXISTS idx_mind_couplets_user_id ON mind_couplets (user_id)');
+  db.run(
+    'CREATE INDEX IF NOT EXISTS idx_mind_couplets_user_created ON mind_couplets (user_id, created_at DESC)'
+  );
 
   db.run(`
     CREATE TABLE IF NOT EXISTS visits (
@@ -114,5 +181,3 @@ module.exports = {
   get,
   all
 };
-
-

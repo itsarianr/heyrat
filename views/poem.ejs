@@ -7,7 +7,7 @@
   <title><%= poet.name %> - <%= book.title %> - <%= section.title %> - حیران</title>
   <link rel="stylesheet" href="/styles.css" />
 </head>
-<body>
+<body class="page-poem">
   <%- include('partials/header') %>
 
   <main>
@@ -22,23 +22,48 @@
           <path d="m8 6 6 6-6 6"/>
         </svg>
       </a>
-      <a href="/">خانه</a>
-      <span>←</span>
       <span><%= poet.name %></span>
       <span>←</span>
       <span><%= book.title %></span>
     </nav>
 
     <article class="poem" data-poet-name="<%= poet.name %>" data-poem-title="<%= section.title %>">
-      <h2><%= section.title %></h2>
-
-      <div class="screenshot-controls">
-        <button id="start-post" class="post-launch-btn">
-          <span class="post-launch-btn__icon" aria-hidden="true">&#9998;</span>
-          <span class="post-launch-btn__label">ایجاد دل‌نوشته</span>
-        </button>
-        <button id="start-selection">ساخت تصویر از شعر</button>
-        <button id="finish-selection" style="display:none;">پایان انتخاب</button>
+      <div class="poem-title-row">
+        <h2><%= section.title %></h2>
+        <div class="poem-share" data-poem-share>
+          <button
+            type="button"
+            class="poem-share__trigger"
+            data-poem-share-trigger
+            aria-label="اشتراک‌گذاری شعر"
+            aria-expanded="false"
+            aria-haspopup="true"
+          >
+            <svg class="poem-share__trigger-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/>
+              <polyline points="16 6 12 2 8 6"/>
+              <line x1="12" x2="12" y1="2" y2="15"/>
+            </svg>
+          </button>
+          <div class="poem-share__menu" role="menu" hidden data-poem-share-menu>
+            <button type="button" class="poem-share__item" role="menuitem" data-action="poem-text">
+              <svg class="poem-share__item-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M14 3v4a1 1 0 0 0 1 1h4"/>
+                <path d="M17 21H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7l5 5v11a2 2 0 0 1-2 2z"/>
+                <line x1="9" x2="15" y1="13" y2="13"/>
+                <line x1="9" x2="15" y1="17" y2="17"/>
+              </svg>
+              <span>متن</span>
+            </button>
+            <button type="button" class="poem-share__item" role="menuitem" data-action="poem-link">
+              <svg class="poem-share__item-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
+                <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
+              </svg>
+              <span>لینک</span>
+            </button>
+          </div>
+        </div>
       </div>
 
       <!-- Mobile FAB and Menu -->
@@ -49,33 +74,23 @@
           <rect width="18" height="12" x="3" y="10" rx="2"/>
         </svg>
       </button>
-      <!-- Mobile Finish Selection Button -->
-      <button class="poem-finish-selection" id="poem-finish-selection-mobile" style="display:none;">پایان انتخاب</button>
       <div class="poem-fab-menu" id="poem-fab-menu" aria-hidden="true">
         <div class="poem-fab-menu__backdrop" data-fab-close></div>
         <div class="poem-fab-menu__panel">
-          <button class="poem-fab-menu__item" data-action="screenshot">
-            <svg class="poem-fab-menu__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M12 2v13"/>
-              <path d="m16 6-4-4-4 4"/>
-              <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/>
-            </svg>
-            <span class="poem-fab-menu__label">اشتراک‌گذاری ابیات</span>
-          </button>
-          <button class="poem-fab-menu__item" data-action="post">
-            <svg class="poem-fab-menu__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="m14.479 19.374-.971.939a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5a5.2 5.2 0 0 1-.219 1.49"/>
-              <path d="M15 15h6"/>
-              <path d="M18 12v6"/>
-            </svg>
-            <span class="poem-fab-menu__label">ایجاد دل‌نوشته</span>
-          </button>
           <button class="poem-fab-menu__item" data-action="focus">
             <svg class="poem-fab-menu__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path>
               <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path>
             </svg>
             <span class="poem-fab-menu__label">حالت تمرکز</span>
+          </button>
+          <button class="poem-fab-menu__item" data-action="theme">
+            <svg class="poem-fab-menu__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M18.37 2.63 14 7l-1.59-1.59a2 2 0 0 0-2.82 0L8 7l9 9 2.59-2.59a2 2 0 0 0 0-2.82L17 10l4.37-4.37a2.12 2.12 0 1 0-3-3Z"/>
+              <path d="M9 8c-2 3-4 3.5-7 4l8 10c2-1 6-5 6-7"/>
+              <path d="M14.5 17.5 4.5 15"/>
+            </svg>
+            <span class="poem-fab-menu__label">پس‌زمینه</span>
           </button>
           <div class="poem-fab-menu__divider"></div>
           <div class="poem-fab-menu__font-controls">
@@ -98,10 +113,6 @@
         </div>
       </div>
 
-      <p id="selection-hint" class="selection-hint" style="display:none;">
-        ابیات مورد نظر را انتخاب و سپس «پایان انتخاب» را بزنید.
-      </p>
-
       <div class="focus-mode" id="focus-mode" style="display:none;">
         <div class="couplets focus-mode__couplets">
           <% section.couplets.forEach((couplet, index) => { %>
@@ -110,11 +121,7 @@
               data-couplet-id="<%= poet.id %>-<%= book.id %>-<%= section.id %>-<%= index %>"
               data-couplet-index="<%= index %>"
             >
-              <button class="favorite-btn" data-couplet-id="<%= poet.id %>-<%= book.id %>-<%= section.id %>-<%= index %>" aria-label="افزودن به علاقه‌مندی‌ها">
-                <svg class="star-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-                  <path fill="none" d="M12 2L15.09 8.26L22 9.27L17 14.14L18.18 21.02L12 17.77L5.82 21.02L7 14.14L2 9.27L8.91 8.26L12 2Z" />
-                </svg>
-              </button>
+              <%- include('partials/couplet-actions', { poet, book, section, index }) %>
               <p class="verse verse-first"><%= couplet[0] %></p>
               <p class="verse verse-second"><%= couplet[1] %></p>
             </div>
@@ -152,11 +159,7 @@
             data-couplet-id="<%= poet.id %>-<%= book.id %>-<%= section.id %>-<%= index %>"
             data-couplet-index="<%= index %>"
           >
-            <button class="favorite-btn" data-couplet-id="<%= poet.id %>-<%= book.id %>-<%= section.id %>-<%= index %>" aria-label="افزودن به علاقه‌مندی‌ها">
-              <svg class="star-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-                <path fill="none" d="M12 2L15.09 8.26L22 9.27L17 14.14L18.18 21.02L12 17.77L5.82 21.02L7 14.14L2 9.27L8.91 8.26L12 2Z" />
-              </svg>
-            </button>
+            <%- include('partials/couplet-actions', { poet, book, section, index }) %>
             <p class="verse verse-first"><%= couplet[0] %></p>
             <p class="verse verse-second"><%= couplet[1] %></p>
           </div>
@@ -178,38 +181,79 @@
         </a>
       <% } %>
     </nav>
-    <section id="post-sheet" class="post-sheet" aria-hidden="true">
-      <div class="post-sheet__backdrop" data-sheet-close></div>
-      <div class="post-sheet__panel" role="dialog" aria-modal="true" aria-labelledby="post-sheet-title">
-        <header class="post-sheet__header">
-          <h3 id="post-sheet-title">دربارهٔ این ابیات بنویسید</h3>
-          <button type="button" class="post-sheet__close" data-sheet-close aria-label="بستن">&times;</button>
-        </header>
-
-        <div class="post-sheet__body">
-          <div class="post-sheet__couplets" id="post-sheet-couplets"></div>
-          <p class="post-sheet__error" id="post-sheet-error" hidden></p>
-
-          <label class="post-sheet__label" for="post-textarea">
-            متن دل‌نوشته
-            <span class="post-sheet__char-count" id="post-char-count">۰ / ۲۸۰</span>
-          </label>
-          <textarea
-            id="post-textarea"
-            class="post-sheet__textarea"
-            maxlength="280"
-            rows="5"
-            placeholder="اینجا می‌توانید درباره این ابیات بنویسید..."
-          ></textarea>
-        </div>
-
-        <footer class="post-sheet__footer">
-          <button type="button" class="btn btn--ghost" data-sheet-close>انصراف</button>
-          <button type="button" class="btn btn--primary" id="post-submit-btn">انتشار دل‌نوشته</button>
-        </footer>
-      </div>
-    </section>
   </main>
+
+  <div id="share-selection-bar" class="share-bar" aria-hidden="true">
+    <button type="button" class="share-bar__close" data-share-bar-close aria-label="بستن انتخاب">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <line x1="18" y1="6" x2="6" y2="18"/>
+        <line x1="6" y1="6" x2="18" y2="18"/>
+      </svg>
+    </button>
+    <p class="share-bar__count" id="share-selection-count">اشتراک‌گذاری <strong>۰ بیت</strong> به صورت:</p>
+    <div class="share-bar__actions">
+      <button type="button" class="share-bar__btn" data-share-format="text" disabled>
+        <svg class="share-bar__btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect width="18" height="18" x="3" y="3" rx="2"/>
+          <path d="M7 8h10"/>
+          <path d="M7 12h10"/>
+          <path d="M7 16h6"/>
+        </svg>
+        <span>متنی</span>
+      </button>
+      <button type="button" class="share-bar__btn" data-share-format="image" disabled>
+        <span class="share-bar__icon-slot" aria-hidden="true">
+          <svg class="share-bar__btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect width="18" height="18" x="3" y="3" rx="2"/>
+            <circle cx="9" cy="9" r="2"/>
+            <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/>
+          </svg>
+          <svg class="share-bar__spinner" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2v4"/>
+            <path d="m16.2 7.8 2.9-2.9"/>
+            <path d="M18 12h4"/>
+            <path d="m16.2 16.2 2.9 2.9"/>
+            <path d="M12 18v4"/>
+            <path d="m4.9 19.1 2.9-2.9"/>
+            <path d="M2 12h4"/>
+            <path d="m4.9 4.9 2.9 2.9"/>
+          </svg>
+        </span>
+        <span>عکس</span>
+      </button>
+    </div>
+  </div>
+
+  <section id="share-image-sheet" class="share-image-sheet" aria-hidden="true">
+    <div class="share-image-sheet__backdrop" data-share-image-close></div>
+    <div class="share-image-sheet__panel" role="dialog" aria-modal="true" aria-labelledby="share-image-title">
+      <header class="share-image-sheet__header">
+        <h3 id="share-image-title">پیش‌نمایش</h3>
+        <button type="button" class="share-image-sheet__close" data-share-image-close aria-label="بستن">&times;</button>
+      </header>
+      <div class="share-image-sheet__preview">
+        <img id="share-image-preview" alt="پیش‌نمایش تصویر شعر" />
+      </div>
+      <footer class="share-image-sheet__footer">
+        <button type="button" class="share-image-sheet__btn" id="share-image-download">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 15V3"/>
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <path d="m7 10 5 5 5-5"/>
+          </svg>
+          <span>دانلود</span>
+        </button>
+        <button type="button" class="share-image-sheet__btn" id="share-image-share">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/>
+            <polyline points="16 6 12 2 8 6"/>
+            <line x1="12" x2="12" y1="2" y2="15"/>
+          </svg>
+          <span>اشتراک‌گذاری</span>
+        </button>
+      </footer>
+    </div>
+  </section>
 
   <%- include('partials/footer') %>
 
@@ -263,4 +307,3 @@
   <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js" async></script>
 </body>
 </html>
-

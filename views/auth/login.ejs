@@ -4,39 +4,157 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <%- include('../partials/header', { includePwaMeta: true }) %>
-  <title>ورود - Heyraan</title>
+  <title>ورود / ثبت‌نام در حیران</title>
   <link rel="stylesheet" href="/styles.css">
 </head>
-<body>
+<body class="page-auth">
   <%- include('../partials/header') %>
 
+  <%
+    const authStep = (typeof step !== 'undefined' && step)
+      ? step
+      : (values && values.mode ? values.mode : '');
+    const showLoginPassword = authStep === 'login';
+    const showSetPassword = authStep === 'set_password' || authStep === 'signup';
+    const submitLabel = showLoginPassword ? 'ورود' : 'ادامه';
+  %>
+
   <main class="auth-page">
-    <h2 class="auth-title">ورود به حساب</h2>
-    <p class="auth-subtitle">ایمیل خود را وارد کنید تا به حساب کاربری‌تان در حیران وارد شوید.</p>
-
-    <% if (errors && errors.length > 0) { %>
-      <ul class="auth-errors">
-        <% errors.forEach(error => { %>
-          <li><%= error %></li>
-        <% }); %>
-      </ul>
-    <% } %>
-
-    <form class="auth-form" action="/auth/login" method="POST" novalidate>
+    <form
+      id="authLoginForm"
+      class="auth-form auth-form--screen"
+      action="/auth/login"
+      method="POST"
+      novalidate
+      data-step="<%= authStep %>"
+    >
+      <% if (values && values.next) { %>
+        <input type="hidden" name="next" value="<%= values.next %>">
+      <% } %>
       <input
-        id="loginEmailInput"
-        name="email"
-        type="email"
-        class="auth-input"
-        value="<%= values && values.email ? values.email : '' %>"
-        required
-        autocomplete="email"
-        placeholder="arian@gmail.com"
-        dir="ltr"
-      />
-      <button type="submit" class="btn btn--primary auth-submit">
-        ادامه
-      </button>
+        type="hidden"
+        id="authModeInput"
+        name="mode"
+        value="<%= authStep %>"
+      >
+
+      <div class="auth-page__stage">
+        <div class="auth-hero" aria-hidden="true">
+          <svg
+            class="auth-hero__icon"
+            xmlns="http://www.w3.org/2000/svg"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.75"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4" />
+            <path d="M14 13.12c0 2.38 0 6.38-1 8.88" />
+            <path d="M17.29 21.02c.12-.6.43-2.3.5-3.02" />
+            <path d="M2 12a10 10 0 0 1 18-6" />
+            <path d="M2 16h.01" />
+            <path d="M21.8 16c.2-2 .131-5.354 0-6" />
+            <path d="M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2" />
+            <path d="M8.65 22c.21-.66.45-1.32.57-2" />
+            <path d="M9 6.8a6 6 0 0 1 9 5.2v2" />
+          </svg>
+        </div>
+
+        <div class="auth-page__content">
+          <h2 class="auth-title">ورود / ثبت‌نام در حیران</h2>
+
+          <div class="auth-fields">
+            <div class="auth-field">
+              <input
+                id="loginIdentifierInput"
+                name="identifier"
+                type="text"
+                class="auth-input<%= fieldErrors && fieldErrors.identifier ? ' invalid' : '' %>"
+                value="<%= values && values.identifier ? values.identifier : '' %>"
+                autocomplete="username"
+                placeholder="ایمیل یا نام کاربری"
+                dir="ltr"
+                required
+              />
+              <p class="auth-field-error" id="loginIdentifierError"><%= fieldErrors && fieldErrors.identifier ? fieldErrors.identifier : '' %></p>
+            </div>
+
+            <div
+              class="auth-field auth-step-panel"
+              id="authLoginPasswordPanel"
+              data-auth-panel="login"
+              <%= showLoginPassword ? '' : 'hidden' %>
+            >
+              <input
+                id="loginPasswordInput"
+                name="password"
+                type="password"
+                class="auth-input<%= fieldErrors && fieldErrors.password && showLoginPassword ? ' invalid' : '' %>"
+                minlength="8"
+                autocomplete="current-password"
+                placeholder="رمز عبور"
+                dir="ltr"
+                <%= showLoginPassword ? '' : 'disabled' %>
+              />
+              <p class="auth-field-error" id="loginPasswordError"><%= fieldErrors && fieldErrors.password && showLoginPassword ? fieldErrors.password : '' %></p>
+            </div>
+
+            <div
+              class="auth-field auth-step-panel"
+              id="authSetPasswordPanel"
+              data-auth-panel="set"
+              <%= showSetPassword ? '' : 'hidden' %>
+            >
+              <input
+                id="setPasswordInput"
+                name="<%= showSetPassword ? 'password' : 'password_new' %>"
+                type="password"
+                class="auth-input<%= fieldErrors && fieldErrors.password && showSetPassword ? ' invalid' : '' %>"
+                minlength="8"
+                autocomplete="new-password"
+                placeholder="رمز عبور (حداقل ۸ کاراکتر)"
+                dir="ltr"
+                <%= showSetPassword ? '' : 'disabled' %>
+              />
+              <p class="auth-field-error" id="setPasswordError"><%= fieldErrors && fieldErrors.password && showSetPassword ? fieldErrors.password : '' %></p>
+            </div>
+
+            <div
+              class="auth-field auth-step-panel"
+              id="authSetPasswordConfirmPanel"
+              data-auth-panel="set"
+              <%= showSetPassword ? '' : 'hidden' %>
+            >
+              <input
+                id="setPasswordConfirmInput"
+                name="passwordConfirm"
+                type="password"
+                class="auth-input<%= fieldErrors && fieldErrors.passwordConfirm ? ' invalid' : '' %>"
+                minlength="8"
+                autocomplete="new-password"
+                placeholder="تکرار رمز عبور"
+                dir="ltr"
+                <%= showSetPassword ? '' : 'disabled' %>
+              />
+              <p class="auth-field-error" id="setPasswordConfirmError"><%= fieldErrors && fieldErrors.passwordConfirm ? fieldErrors.passwordConfirm : '' %></p>
+            </div>
+          </div>
+
+          <div class="auth-submit-bar">
+            <button
+              type="submit"
+              class="btn btn--primary auth-submit"
+              id="authSubmitBtn"
+              aria-busy="false"
+            >
+              <span class="auth-submit__label" id="authSubmitLabel"><%= submitLabel %></span>
+              <span class="auth-submit__spinner" aria-hidden="true"></span>
+            </button>
+          </div>
+        </div>
+      </div>
     </form>
   </main>
 
@@ -45,5 +163,3 @@
   <script src="/client.js"></script>
 </body>
 </html>
-
-

@@ -2,6 +2,15 @@
   <p class="footer-text">حیران - نمایش سادهٔ اشعار پارسی</p>
 </footer>
 
+<%
+  const profileHref = typeof accountPath !== 'undefined' ? accountPath : '/auth/login';
+  const profileLabel = currentUser ? 'پروفایل' : 'ورود';
+  const profileActive = typeof currentPath !== 'undefined' && currentPath && (
+    currentPath === profileHref ||
+    currentPath.startsWith('/auth') ||
+    currentPath.startsWith('/profile')
+  );
+%>
 <nav class="bottom-nav">
   <a href="/" class="bottom-nav__item <%= typeof currentPath !== 'undefined' && currentPath === '/' ? 'bottom-nav__item--active' : '' %>">
     <svg class="bottom-nav__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -21,31 +30,26 @@
     <svg class="bottom-nav__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
       <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
     </svg>
-    <span class="bottom-nav__label">علاقه‌مندی‌ها</span>
+    <span class="bottom-nav__label">گنجینه</span>
   </a>
-  <a href="/profile/display-name" class="bottom-nav__item <%= typeof currentPath !== 'undefined' && currentPath && currentPath.startsWith('/profile') ? 'bottom-nav__item--active' : '' %>">
+  <a href="<%= profileHref %>" class="bottom-nav__item <%= profileActive ? 'bottom-nav__item--active' : '' %>">
     <svg class="bottom-nav__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
       <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
       <circle cx="12" cy="7" r="4"></circle>
     </svg>
-    <span class="bottom-nav__label">
-      <% if (currentUser) { %>
-        <%= currentUser.display_name || currentUser.email || 'حساب' %>
-      <% } else { %>
-        حساب
-      <% } %>
-    </span>
+    <span class="bottom-nav__label"><%= profileLabel %></span>
   </a>
 </nav>
 
 <script>
   window.AUTH = Object.assign(
-    { isAuthenticated: false, hasDisplayName: false },
+    { isAuthenticated: false, hasDisplayName: false, hasUsername: false, username: null },
     window.AUTH || {},
     {
       isAuthenticated: <%= currentUser ? 'true' : 'false' %>,
-      hasDisplayName: <%= currentUser && currentUser.display_name ? 'true' : 'false' %>
+      hasDisplayName: <%= currentUser && currentUser.display_name ? 'true' : 'false' %>,
+      hasUsername: <%= currentUser && currentUser.username ? 'true' : 'false' %>,
+      username: <%- currentUser && currentUser.username ? JSON.stringify(currentUser.username) : 'null' %>
     }
   );
 </script>
-

@@ -31,10 +31,22 @@
     localStorage.setItem(THEME_KEY, JSON.stringify(theme));
   }
 
+  // Decides if a hex background is dark. CSS uses this to pick accent values.
+  function isDarkColor(hex) {
+    const match = /^#?([0-9a-f]{6})$/i.exec(hex || '');
+    if (!match) return false;
+    const n = parseInt(match[1], 16);
+    const r = (n >> 16) & 255;
+    const g = (n >> 8) & 255;
+    const b = n & 255;
+    return (0.299 * r + 0.587 * g + 0.114 * b) < 128;
+  }
+
   function applyTheme(theme) {
     const root = document.documentElement;
     root.style.setProperty('--theme-bg', theme.background);
     root.style.setProperty('--theme-text', theme.text);
+    root.dataset.mode = isDarkColor(theme.background) ? 'dark' : 'light';
     if (document.body) {
       document.body.style.backgroundColor = theme.background;
       document.body.style.color = theme.text;
@@ -62,31 +74,54 @@
   }
 
   function initColorPicker() {
-    const toggleBtn = document.getElementById('theme-toggle');
     const picker = document.getElementById('color-picker');
     const optionsContainer = document.getElementById('color-options');
 
-    if (!toggleBtn || !picker || !optionsContainer) return;
+    if (!picker || !optionsContainer) return;
 
     let pickerOpen = false;
+    let closeTimer = null;
     const colors = COLORS.slice();
     const currentTheme = getStoredTheme();
     optionsContainer.innerHTML = buildColorOptions(colors, currentTheme);
 
     function closePicker() {
+      if (!pickerOpen) return;
       pickerOpen = false;
-      picker.style.display = 'none';
+      picker.classList.remove('color-picker--open');
+      picker.setAttribute('aria-hidden', 'true');
+      clearTimeout(closeTimer);
+      closeTimer = setTimeout(() => {
+        if (pickerOpen) return;
+        picker.hidden = true;
+        if (window.PoemFab) {
+          window.PoemFab.show();
+        }
+      }, 200);
     }
 
-    toggleBtn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      pickerOpen = !pickerOpen;
-      picker.style.display = pickerOpen ? 'block' : 'none';
-    });
+    function openPicker() {
+      clearTimeout(closeTimer);
+      picker.hidden = false;
+      picker.setAttribute('aria-hidden', 'false');
+      if (window.PoemFab) {
+        window.PoemFab.hide();
+      }
+      // Force a frame so the enter transition runs.
+      void picker.offsetWidth;
+      picker.classList.add('color-picker--open');
+      pickerOpen = true;
+    }
+
+    function togglePicker() {
+      if (pickerOpen) closePicker();
+      else openPicker();
+    }
 
     optionsContainer.addEventListener('click', (e) => {
       const option = e.target.closest('.color-option');
       if (!option) return;
+      e.stopPropagation();
       const index = parseInt(option.dataset.index, 10);
       const selectedColor = colors[index];
       saveTheme(selectedColor);
@@ -99,10 +134,20 @@
 
     document.addEventListener('click', (e) => {
       if (!pickerOpen) return;
-      if (!picker.contains(e.target) && !toggleBtn.contains(e.target)) {
-        closePicker();
-      }
+      if (picker.contains(e.target)) return;
+      if (e.target.closest('[data-action="theme"]')) return;
+      closePicker();
     });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && pickerOpen) closePicker();
+    });
+
+    window.ColorPicker = {
+      open: openPicker,
+      close: closePicker,
+      toggle: togglePicker
+    };
   }
 
   const TOAST_AUTO_HIDE = 6500;
@@ -147,6 +192,11 @@
 
   // ----- Favorites -----
   const FAVORITES_KEY = 'heyrat_favorites';
+  const FAVORITES_SYNC_KEY = 'heyrat_favorites_imported_v1';
+
+  function usesServerFavorites() {
+    return Boolean(AUTH.isAuthenticated && AUTH.hasUsername);
+  }
 
   function getFavorites() {
     const stored = localStorage.getItem(FAVORITES_KEY);
@@ -239,26 +289,223 @@
     return true;
   }
 
-  function updateFavoriteButton(btn, isFav) {
-    if (isFav) {
-      btn.classList.add('favorited');
-    } else {
-      btn.classList.remove('favorited');
+  async function apiToggleFavorite(coupletData, currentlyLiked) {
+    const payload = {
+      poetId: coupletData.poetId,
+      bookId: coupletData.bookId,
+      sectionId: coupletData.sectionId,
+      coupletIndex: coupletData.coupletIndex,
+      verses: coupletData.verses
+    };
+
+    const response = await fetch('/api/couplet-likes', {
+      method: currentlyLiked ? 'DELETE' : 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'same-origin',
+      body: JSON.stringify(payload)
+    });
+
+    if (response.status === 401 || response.status === 403) {
+      const data = await response.json().catch(() => ({}));
+      if (data.redirect) {
+        window.location.href = data.redirect;
+        return currentlyLiked;
+      }
+      window.location.href = '/auth/login';
+      return currentlyLiked;
+    }
+
+    if (!response.ok) {
+      throw new Error('toggle favorite failed');
+    }
+
+    const data = await response.json().catch(() => ({}));
+    if (typeof data.liked === 'boolean') return data.liked;
+    return !currentlyLiked;
+  }
+
+  async function apiSetMindCouplet(coupletData) {
+    const response = await fetch('/api/mind-couplet', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'same-origin',
+      body: JSON.stringify({
+        poetId: coupletData.poetId,
+        bookId: coupletData.bookId,
+        sectionId: coupletData.sectionId,
+        coupletIndex: coupletData.coupletIndex,
+        verses: coupletData.verses
+      })
+    });
+
+    const data = await response.json().catch(() => ({}));
+
+    if (response.status === 401 || response.status === 403) {
+      window.location.href = data.redirect || '/auth/login';
+      return null;
+    }
+
+    if (!response.ok) {
+      const error = new Error(data.error || 'set mind couplet failed');
+      error.status = response.status;
+      error.payload = data;
+      throw error;
+    }
+
+    return data;
+  }
+
+  async function setMindCoupletFromTreasure(coupletData) {
+    if (!window.AUTH || !window.AUTH.isAuthenticated) {
+      const next = encodeURIComponent('/favorites');
+      window.location.href = `/auth/login?next=${next}`;
+      return null;
+    }
+    if (!window.AUTH.hasUsername) {
+      window.location.href = '/auth/username';
+      return null;
+    }
+
+    try {
+      const result = await apiSetMindCouplet(coupletData);
+      if (!result) return null;
+      if (result.unchanged) {
+        showCoupletToast('این بیت همین حالا حال این روزهاست.');
+      } else {
+        showCoupletToast('به عنوان حال این روزها تنظیم شد.');
+      }
+      return result;
+    } catch (err) {
+      showCoupletToast((err && err.message) || 'تنظیم نشد. دوباره تلاش کنید.');
+      return null;
     }
   }
 
-  function initFavoriteButtons() {
+  let favoritesImportPromise = null;
+
+  async function importLocalFavoritesIfNeeded() {
+    if (!usesServerFavorites()) return null;
+    if (localStorage.getItem(FAVORITES_SYNC_KEY) === '1') {
+      return { already: true };
+    }
+    if (favoritesImportPromise) return favoritesImportPromise;
+
+    favoritesImportPromise = (async () => {
+      const favorites = getFavorites();
+      const couplets = Object.values(favorites).filter(Boolean);
+      if (couplets.length === 0) {
+        localStorage.setItem(FAVORITES_SYNC_KEY, '1');
+        return { imported: 0, skipped: 0, likes: [] };
+      }
+
+      try {
+        const response = await fetch('/api/couplet-likes/import', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'same-origin',
+          body: JSON.stringify({ couplets })
+        });
+
+        if (!response.ok) {
+          throw new Error('favorites import failed');
+        }
+
+        localStorage.setItem(FAVORITES_SYNC_KEY, '1');
+        return response.json();
+      } catch (err) {
+        console.error('favorites import failed', err);
+        return null;
+      } finally {
+        favoritesImportPromise = null;
+      }
+    })();
+
+    return favoritesImportPromise;
+  }
+
+  function showCoupletToast(message) {
+    let toast = document.querySelector('.couplet-toast');
+    if (!toast) {
+      toast = document.createElement('div');
+      toast.className = 'couplet-toast';
+      document.body.appendChild(toast);
+    }
+    toast.textContent = message;
+    toast.classList.add('couplet-toast--visible');
+    clearTimeout(showCoupletToast._timer);
+    showCoupletToast._timer = setTimeout(() => {
+      toast.classList.remove('couplet-toast--visible');
+    }, 2400);
+  }
+
+  function updateCoupletMenuLabels(root, { liked }) {
+    root.classList.toggle('couplet-menu--liked', Boolean(liked));
+    const favoriteBtn = root.querySelector('[data-action="favorite"]');
+    if (favoriteBtn) {
+      favoriteBtn.classList.toggle('is-liked', Boolean(liked));
+      favoriteBtn.setAttribute('aria-pressed', liked ? 'true' : 'false');
+    }
+  }
+
+  async function initCoupletMenus() {
     if (!POEM_DATA) return;
 
-    const buttons = document.querySelectorAll('.favorite-btn');
-    const poemData = POEM_DATA;
+    const menus = document.querySelectorAll('[data-couplet-menu]');
+    if (!menus.length) return;
 
-    buttons.forEach(btn => {
-      const coupletId = btn.dataset.coupletId;
-      const coupletElement = btn.closest('.couplet');
-      if (!coupletElement) return;
+    const poemData = POEM_DATA;
+    const likedIndexes = new Set();
+
+    if (usesServerFavorites()) {
+      await importLocalFavoritesIfNeeded();
+      try {
+        const params = new URLSearchParams({
+          poetId: poemData.poetId,
+          bookId: poemData.bookId,
+          sectionId: poemData.sectionId
+        });
+        const response = await fetch(`/api/couplet-likes?${params.toString()}`, {
+          credentials: 'same-origin'
+        });
+        if (response.ok) {
+          const data = await response.json();
+          (data.likes || []).forEach(item => {
+            if (typeof item.coupletIndex === 'number') {
+              likedIndexes.add(item.coupletIndex);
+            }
+          });
+        }
+      } catch (err) {
+        console.error('failed to load couplet likes', err);
+      }
+    }
+
+    function setMenuOpen(root, open) {
+      const trigger = root.querySelector('[data-couplet-menu-trigger]');
+      const dropdown = root.querySelector('[data-couplet-menu-dropdown]');
+      if (!trigger || !dropdown) return;
+      root.classList.toggle('couplet-menu--open', open);
+      dropdown.hidden = !open;
+      trigger.setAttribute('aria-expanded', open ? 'true' : 'false');
+    }
+
+    function closeAllMenus(exceptRoot) {
+      menus.forEach(root => {
+        if (exceptRoot && root === exceptRoot) return;
+        setMenuOpen(root, false);
+      });
+    }
+
+    menus.forEach(root => {
+      const trigger = root.querySelector('[data-couplet-menu-trigger]');
+      const dropdown = root.querySelector('[data-couplet-menu-dropdown]');
+      const coupletElement = root.closest('.couplet');
+      if (!trigger || !dropdown || !coupletElement) return;
+
+      const coupletId = trigger.dataset.coupletId;
       const verses = coupletElement.querySelectorAll('.verse');
       const coupletText = Array.from(verses).map(v => v.textContent.trim());
+      const coupletIndex = parseInt(String(coupletId || '').split('-').pop(), 10);
 
       const coupletData = {
         poetId: poemData.poetId,
@@ -267,17 +514,101 @@
         bookTitle: poemData.bookTitle,
         sectionId: poemData.sectionId,
         sectionTitle: poemData.sectionTitle,
-        coupletIndex: parseInt(coupletId.split('-').pop(), 10),
+        coupletIndex,
         verses: coupletText
       };
 
-      updateFavoriteButton(btn, isFavorite(coupletId));
+      let liked = usesServerFavorites()
+        ? likedIndexes.has(coupletIndex)
+        : isFavorite(coupletId);
 
-      btn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        const nowFav = toggleFavorite(coupletId, coupletData);
-        updateFavoriteButton(btn, nowFav);
+      const refreshLabels = () => {
+        updateCoupletMenuLabels(root, { liked });
+      };
+      refreshLabels();
+
+      trigger.addEventListener('click', event => {
+        event.preventDefault();
+        event.stopPropagation();
+        trigger.blur();
+        if (document.body.classList.contains('selecting-mode')) return;
+
+        const willOpen = !root.classList.contains('couplet-menu--open');
+        closeAllMenus();
+        if (willOpen) {
+          setMenuOpen(root, true);
+          refreshLabels();
+        }
       });
+
+      const favoriteBtn = root.querySelector('[data-action="favorite"]');
+      const shareBtn = root.querySelector('[data-action="share"]');
+
+      if (favoriteBtn) {
+        favoriteBtn.addEventListener('click', async event => {
+          event.preventDefault();
+          event.stopPropagation();
+          favoriteBtn.blur();
+          if (favoriteBtn.disabled) return;
+
+          if (AUTH.isAuthenticated && !AUTH.hasUsername) {
+            window.location.href = '/auth/username';
+            return;
+          }
+
+          favoriteBtn.disabled = true;
+          try {
+            if (usesServerFavorites()) {
+              liked = await apiToggleFavorite(coupletData, liked);
+            } else {
+              liked = toggleFavorite(coupletId, coupletData);
+            }
+            refreshLabels();
+
+            favoriteBtn.classList.remove('is-pop', 'is-unpop');
+            root.classList.remove('couplet-menu--like-pulse');
+            void favoriteBtn.offsetWidth;
+            favoriteBtn.classList.add(liked ? 'is-pop' : 'is-unpop');
+
+            if (liked) {
+              root.classList.add('couplet-menu--like-pulse');
+              setTimeout(() => {
+                closeAllMenus();
+                root.classList.remove('couplet-menu--like-pulse');
+                favoriteBtn.classList.remove('is-pop');
+              }, 300);
+            } else {
+              closeAllMenus();
+              favoriteBtn.classList.remove('is-unpop');
+            }
+          } catch (err) {
+            console.error('toggle favorite error', err);
+            closeAllMenus();
+          } finally {
+            favoriteBtn.disabled = false;
+          }
+        });
+      }
+
+      if (shareBtn) {
+        shareBtn.addEventListener('click', event => {
+          event.preventDefault();
+          event.stopPropagation();
+          shareBtn.blur();
+          closeAllMenus();
+          if (window.PoemShare && typeof window.PoemShare.enter === 'function') {
+            window.PoemShare.enter(coupletElement);
+          }
+        });
+      }
+    });
+
+    document.addEventListener('click', event => {
+      if (event.target.closest('[data-couplet-menu]')) return;
+      closeAllMenus();
+    });
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape') closeAllMenus();
     });
   }
 
@@ -287,7 +618,11 @@
     addFavorite,
     removeFavorite,
     toggleFavorite,
-    isFavorite
+    isFavorite,
+    importLocalFavoritesIfNeeded,
+    usesServerFavorites,
+    setMindCouplet: setMindCoupletFromTreasure,
+    showToast: showCoupletToast
   };
 
   // ----- Post drafts (localStorage) -----
@@ -355,339 +690,226 @@
     }
   }
 
-  // ----- Post sheet & selection -----
-  function initPostSheet() {
-    const sheet = document.getElementById('post-sheet');
-    if (!sheet) return null;
-
-    const panel = sheet.querySelector('.post-sheet__panel');
-    if (panel && !panel.hasAttribute('tabindex')) {
-      panel.setAttribute('tabindex', '-1');
-    }
-
-    const closeTriggers = sheet.querySelectorAll('[data-sheet-close]');
-    const textarea = document.getElementById('post-textarea');
-    const charCountEl = document.getElementById('post-char-count');
-    const coupletsContainer = document.getElementById('post-sheet-couplets');
-    const submitBtn = document.getElementById('post-submit-btn');
-    const errorEl = document.getElementById('post-sheet-error');
-    const submitDefaultText = submitBtn ? submitBtn.textContent : '';
-
-    const maxChars = textarea ? parseInt(textarea.getAttribute('maxlength'), 10) || 280 : 280;
-    const state = { selection: [] };
-    let submitting = false;
-
-    function formatCount(count) {
-      return count.toLocaleString('fa-IR');
-    }
-
-    function updateCharCount() {
-      if (!textarea || !charCountEl) return;
-      const current = textarea.value.length;
-      charCountEl.textContent = `${formatCount(current)} / ${formatCount(maxChars)}`;
-      if (current > maxChars) {
-        charCountEl.classList.add('post-sheet__char-count--over');
-      } else {
-        charCountEl.classList.remove('post-sheet__char-count--over');
-      }
-    }
-
-    function setError(message) {
-      if (!errorEl) return;
-      if (!message) {
-        errorEl.textContent = '';
-        errorEl.hidden = true;
-      } else {
-        errorEl.textContent = message;
-        errorEl.hidden = false;
-      }
-    }
-
-    function renderSelection(selection) {
-      if (!coupletsContainer) return;
-      coupletsContainer.innerHTML = '';
-      const fragment = document.createDocumentFragment();
-
-      selection.forEach(item => {
-        const wrapper = document.createElement('div');
-        wrapper.className = 'post-sheet__couplet';
-
-        const first = document.createElement('p');
-        first.className = 'post-sheet__verse post-sheet__verse--first';
-        first.textContent = item.verseFirst || '';
-        wrapper.appendChild(first);
-
-        if (item.verseSecond) {
-          const second = document.createElement('p');
-          second.className = 'post-sheet__verse post-sheet__verse--second';
-          second.textContent = item.verseSecond || '';
-          wrapper.appendChild(second);
-        }
-
-        fragment.appendChild(wrapper);
-      });
-
-      coupletsContainer.appendChild(fragment);
-    }
-
-    function closeSheet() {
-      sheet.classList.remove('post-sheet--open');
-      sheet.setAttribute('aria-hidden', 'true');
-      document.body.classList.remove('post-sheet-open');
-      setError('');
-      state.selection = [];
-      submitting = false;
-      if (textarea) {
-        textarea.value = '';
-        updateCharCount();
-      }
-      if (submitBtn) {
-        submitBtn.disabled = false;
-        submitBtn.classList.remove('is-loading');
-        submitBtn.textContent = submitDefaultText;
-      }
-    }
-
-    function openSheet(selection) {
-      if (!selection || selection.length === 0) return;
-
-      state.selection = selection.map(item => ({
-        coupletIndex: item.coupletIndex,
-        verseFirst: item.verseFirst,
-        verseSecond: item.verseSecond
-      }));
-
-      renderSelection(state.selection);
-      setError('');
-
-      if (textarea) {
-        textarea.value = '';
-        updateCharCount();
-      }
-
-      sheet.classList.add('post-sheet--open');
-      sheet.setAttribute('aria-hidden', 'false');
-      document.body.classList.add('post-sheet-open');
-
-      requestAnimationFrame(() => {
-        if (panel) {
-          panel.focus();
-        }
-        if (textarea) {
-          textarea.focus();
-        }
-      });
-    }
-
-    if (textarea) {
-      textarea.addEventListener('input', updateCharCount);
-      updateCharCount();
-    }
-
-    closeTriggers.forEach(el => {
-      el.addEventListener('click', (event) => {
-        event.preventDefault();
-        closeSheet();
-      });
-    });
-
-    sheet.addEventListener('keydown', (event) => {
-      if (event.key === 'Escape') {
-        event.preventDefault();
-        closeSheet();
-      }
-    });
-
-    if (submitBtn) {
-      submitBtn.addEventListener('click', async () => {
-        if (submitting) return;
-
-        if (!state.selection.length) {
-          setError('ابتدا ابیاتی را انتخاب کنید.');
-          return;
-        }
-
-        const body = textarea ? textarea.value.trim() : '';
-        if (body.length > maxChars) {
-          setError('متن شما از حد مجاز طولانی‌تر است.');
-          return;
-        }
-
-        const payload = {
-          poetId: POEM_DATA?.poetId || null,
-          bookId: POEM_DATA?.bookId || null,
-          sectionId: POEM_DATA?.sectionId || null,
-          poetName: POEM_DATA?.poetName || '',
-          bookTitle: POEM_DATA?.bookTitle || '',
-          sectionTitle: POEM_DATA?.sectionTitle || '',
-          body,
-          couplets: state.selection.map(item => ({
-            coupletIndex: item.coupletIndex,
-            verseFirst: item.verseFirst,
-            verseSecond: item.verseSecond
-          }))
-        };
-
-        // If not authenticated, save draft and redirect to login
-        if (!AUTH.isAuthenticated) {
-          savePostDraft(payload);
-          window.location.href = '/auth/login?draft=1';
-          return;
-        }
-
-        // If authenticated but no display name, save draft and redirect
-        if (!AUTH.hasDisplayName) {
-          savePostDraft(payload);
-          window.location.href = '/profile/display-name?draft=1';
-          return;
-        }
-
-        // User is authenticated, submit the post
-        submitting = true;
-        setError('');
-        submitBtn.disabled = true;
-        submitBtn.classList.add('is-loading');
-        submitBtn.textContent = 'در حال ارسال...';
-
-        try {
-          const response = await fetch('/api/posts', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload)
-          });
-
-          if (response.status === 401) {
-            savePostDraft(payload);
-            window.location.href = '/auth/login?draft=1';
-            return;
-          }
-
-          if (response.status === 409) {
-            savePostDraft(payload);
-            const data = await response.json().catch(() => ({}));
-            window.location.href = (data.redirect || '/profile/display-name') + '?draft=1';
-            return;
-          }
-
-          if (!response.ok) {
-            const data = await response.json().catch(() => ({}));
-            setError(data?.error || 'ارسال دل‌نوشته با مشکل روبه‌رو شد.');
-            return;
-          }
-
-          const data = await response.json().catch(() => ({}));
-          closeSheet();
-          clearPostDraft();
-          showToast({
-            message: 'دل‌نوشتهٔ شما ثبت شد.',
-            action: {
-              label: 'مشاهده دل‌نوشته‌ها',
-              href: data.feedUrl || '/feed'
-            }
-          });
-        } catch (err) {
-          console.error('create post error', err);
-          setError('ارسال دل‌نوشته با مشکل مواجه شد. لطفاً دوباره تلاش کنید.');
-        } finally {
-          submitting = false;
-          submitBtn.disabled = false;
-          submitBtn.classList.remove('is-loading');
-          submitBtn.textContent = submitDefaultText;
-        }
-      });
-    }
-
-    return {
-      open: openSheet,
-      close: closeSheet
-    };
+  // ----- Poem share flow -----
+  function toFaDigits(value) {
+    return String(value).replace(/\d/g, digit => '۰۱۲۳۴۵۶۷۸۹'[digit]);
   }
 
-  function initCoupletSelection(postSheet) {
-    const screenshotBtn = document.getElementById('start-selection');
-    const postBtn = document.getElementById('start-post');
-    const doneBtn = document.getElementById('finish-selection');
-    const doneBtnMobile = document.getElementById('poem-finish-selection-mobile');
-    const fab = document.getElementById('poem-fab');
-    const hint = document.getElementById('selection-hint');
-    const couplets = document.querySelectorAll('.couplet');
-    const poemEl = document.querySelector('.poem');
-    const poetName = poemEl?.dataset.poetName?.trim() || '';
+  function isMobileShareTarget() {
+    return window.matchMedia('(max-width: 768px)').matches;
+  }
 
-    if (!screenshotBtn || !doneBtn || couplets.length === 0) return;
+  async function copyToClipboard(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(text);
+      return;
+    }
+    const area = document.createElement('textarea');
+    area.value = text;
+    area.setAttribute('readonly', '');
+    area.style.position = 'fixed';
+    area.style.opacity = '0';
+    document.body.appendChild(area);
+    area.select();
+    document.execCommand('copy');
+    area.remove();
+  }
+
+  async function shareOrCopyText(text) {
+    if (isMobileShareTarget() && navigator.share) {
+      try {
+        await navigator.share({ text });
+        return;
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+      }
+    }
+    await copyToClipboard(text);
+    showToast({ message: 'کپی شد' });
+  }
+
+  async function shareOrCopyUrl(url, title) {
+    if (isMobileShareTarget() && navigator.share) {
+      try {
+        await navigator.share({ url, title });
+        return;
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+      }
+    }
+    await copyToClipboard(url);
+    showToast({ message: 'لینک کپی شد' });
+  }
+
+  function formatCoupletText(coupletEl) {
+    const verses = Array.from(coupletEl.querySelectorAll('.verse'))
+      .map(verse => verse.textContent.trim())
+      .filter(Boolean);
+    return verses.join('\n');
+  }
+
+  function formatCoupletsShareText(coupletEls) {
+    return coupletEls
+      .map(formatCoupletText)
+      .filter(Boolean)
+      .join('\n\n');
+  }
+
+  function initPoemShare() {
+    const poemEl = document.querySelector('.poem');
+    const bar = document.getElementById('share-selection-bar');
+    const countEl = document.getElementById('share-selection-count');
+    const imageSheet = document.getElementById('share-image-sheet');
+    const previewImg = document.getElementById('share-image-preview');
+    const downloadBtn = document.getElementById('share-image-download');
+    const shareImageBtn = document.getElementById('share-image-share');
+    const fab = document.getElementById('poem-fab');
+    const poemShareRoot = document.querySelector('[data-poem-share]');
+
+    if (!poemEl || !bar) return;
+
+    const poetName = poemEl.dataset.poetName?.trim() || '';
+    const poemTitle = poemEl.dataset.poemTitle?.trim() || '';
+    const normalCouplets = Array.from(document.querySelectorAll('#normal-couplets .couplet'));
+    const formatButtons = Array.from(bar.querySelectorAll('[data-share-format]'));
+    const closeBarBtn = bar.querySelector('[data-share-bar-close]');
 
     let selecting = false;
-    let mode = null;
+    let previewCanvas = null;
+    let previewObjectUrl = null;
 
-    function showHint() {
-      if (!hint) return;
-      hint.classList.remove('fade-out');
-      hint.style.display = 'block';
-      void hint.offsetWidth;
-      hint.classList.add('fade-in');
+    function getSelectableCouplets() {
+      return Array.from(document.querySelectorAll('#normal-couplets .couplet'));
     }
 
-    function hideHint() {
-      if (!hint) return;
-      hint.classList.remove('fade-in');
-      hint.classList.add('fade-out');
-      setTimeout(() => {
-        hint.style.display = 'none';
-        hint.classList.remove('fade-out');
-      }, 300);
+    function getSelectedCouplets() {
+      return getSelectableCouplets().filter(el => el.classList.contains('is-selected'));
     }
 
-    function clearSelection() {
-      couplets.forEach(c => c.classList.remove('selectable', 'selected'));
+    function setCoupletSelected(couplet, selected) {
+      couplet.classList.toggle('is-selected', selected);
+      const check = couplet.querySelector('[data-couplet-check]');
+      if (check) {
+        check.setAttribute('aria-pressed', selected ? 'true' : 'false');
+      }
     }
 
-    function mapCoupletData(element) {
-      const index = Number.parseInt(element.dataset.coupletIndex || '', 10);
-      const verses = element.querySelectorAll('.verse');
-      return {
-        coupletIndex: Number.isNaN(index) ? null : index,
-        verseFirst: verses[0]?.textContent?.trim() || '',
-        verseSecond: verses[1]?.textContent?.trim() || ''
-      };
+    function updateBar() {
+      const count = getSelectedCouplets().length;
+      if (countEl) {
+        countEl.innerHTML = `اشتراک‌گذاری <strong>${toFaDigits(count)} بیت</strong> به صورت:`;
+      }
+      formatButtons.forEach(btn => {
+        btn.disabled = count === 0;
+      });
     }
 
-    function enterSelection(desiredMode) {
+    function enterSelection(preselectCouplet) {
+      if (document.body.classList.contains('focus-mode-active') && window.exitFocusMode) {
+        window.exitFocusMode();
+      }
+
+      let target = preselectCouplet;
+      if (target && !target.closest('#normal-couplets')) {
+        const index = target.dataset.coupletIndex;
+        target = document.querySelector(`#normal-couplets [data-couplet-index="${index}"]`) || null;
+      }
+
       selecting = true;
-      mode = desiredMode;
-      screenshotBtn.style.display = 'none';
-      if (postBtn) {
-        postBtn.style.display = 'none';
-      }
-      doneBtn.style.display = 'inline-block';
-      // Show mobile finish button and hide FAB
-      if (doneBtnMobile) {
-        doneBtnMobile.style.display = 'flex';
-      }
-      if (fab) {
-        fab.style.display = 'none';
-      }
-      showHint();
-      couplets.forEach(c => c.classList.add('selectable'));
       document.body.classList.add('selecting-mode');
+      bar.classList.add('share-bar--open');
+      bar.setAttribute('aria-hidden', 'false');
+
+      if (fab) fab.style.display = 'none';
+
+      getSelectableCouplets().forEach(couplet => {
+        if (!target || couplet !== target) {
+          setCoupletSelected(couplet, false);
+        }
+      });
+
+      if (target) {
+        setCoupletSelected(target, true);
+        target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+
+      updateBar();
     }
 
-    screenshotBtn.addEventListener('click', () => {
-      enterSelection('screenshot');
-    });
+    function exitSelection() {
+      selecting = false;
+      document.body.classList.remove('selecting-mode');
+      bar.classList.remove('share-bar--open');
+      bar.setAttribute('aria-hidden', 'true');
+      setImageButtonLoading(false);
 
-    if (postBtn) {
-      postBtn.addEventListener('click', () => {
-        enterSelection('post');
+      getSelectableCouplets().forEach(couplet => {
+        setCoupletSelected(couplet, false);
+      });
+
+      if (fab && window.innerWidth <= 680) {
+        fab.style.display = 'flex';
+      }
+    }
+
+    function clearPreview() {
+      previewCanvas = null;
+      if (previewObjectUrl) {
+        URL.revokeObjectURL(previewObjectUrl);
+        previewObjectUrl = null;
+      }
+      if (previewImg) {
+        previewImg.removeAttribute('src');
+      }
+    }
+
+    function waitForNextPaint() {
+      return new Promise(resolve => {
+        requestAnimationFrame(() => {
+          requestAnimationFrame(resolve);
+        });
       });
     }
 
-    couplets.forEach(c => {
-      c.addEventListener('click', (e) => {
-        if (!selecting) return;
-        if (e.target.closest('button')) return;
-        c.classList.toggle('selected');
+    function setImageButtonLoading(isLoading) {
+      const imageBtn = bar.querySelector('[data-share-format="image"]');
+      if (!imageBtn) return;
+      imageBtn.classList.toggle('share-bar__btn--loading', isLoading);
+      imageBtn.setAttribute('aria-busy', isLoading ? 'true' : 'false');
+      const noneSelected = getSelectedCouplets().length === 0;
+      imageBtn.disabled = isLoading || noneSelected;
+    }
+
+    function closeImageSheet() {
+      if (!imageSheet) return;
+      imageSheet.classList.remove('share-image-sheet--open');
+      imageSheet.setAttribute('aria-hidden', 'true');
+      document.body.classList.remove('share-image-open');
+      clearPreview();
+    }
+
+    function openImageSheet(canvas) {
+      if (!imageSheet || !previewImg) return Promise.resolve();
+      clearPreview();
+      previewCanvas = canvas;
+      return new Promise(resolve => {
+        canvas.toBlob(blob => {
+          if (!blob) {
+            resolve();
+            return;
+          }
+          previewObjectUrl = URL.createObjectURL(blob);
+          previewImg.src = previewObjectUrl;
+          // Force a frame so the enter transition runs.
+          imageSheet.classList.remove('share-image-sheet--open');
+          void imageSheet.offsetWidth;
+          imageSheet.classList.add('share-image-sheet--open');
+          imageSheet.setAttribute('aria-hidden', 'false');
+          document.body.classList.add('share-image-open');
+          resolve();
+        }, 'image/png');
       });
-    });
+    }
 
     async function downloadCanvas(canvas, filename) {
       const link = document.createElement('a');
@@ -699,53 +921,34 @@
     async function shareCanvas(canvas, filename) {
       if (!navigator.share) {
         await downloadCanvas(canvas, filename);
+        showToast({ message: 'تصویر دانلود شد' });
         return;
       }
 
-      return new Promise((resolve) => {
-        canvas.toBlob(async (blob) => {
-          if (!blob) {
-            await downloadCanvas(canvas, filename);
-            resolve();
-            return;
-          }
+      const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+      if (!blob) {
+        await downloadCanvas(canvas, filename);
+        return;
+      }
 
-          const file = new File([blob], filename, { type: 'image/png' });
-          const shareData = { files: [file] };
+      const file = new File([blob], filename, { type: 'image/png' });
+      const shareData = { files: [file] };
 
-          let usedShare = false;
+      try {
+        if (!navigator.canShare || navigator.canShare(shareData)) {
+          await navigator.share(shareData);
+          return;
+        }
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+      }
 
-          try {
-            if (!navigator.canShare || navigator.canShare(shareData)) {
-              await navigator.share(shareData);
-              usedShare = true;
-            }
-          } catch (err) {
-            // continue to fallback attempts
-          }
-
-          if (!usedShare) {
-            try {
-              const dataUrl = canvas.toDataURL('image/png');
-              await navigator.share({ url: dataUrl });
-              usedShare = true;
-            } catch (err) {
-              // ignore and fallback to download
-            }
-          }
-
-          if (!usedShare) {
-            await downloadCanvas(canvas, filename);
-          }
-
-          resolve();
-        }, 'image/png');
-      });
+      await downloadCanvas(canvas, filename);
+      showToast({ message: 'تصویر دانلود شد' });
     }
 
-    async function handleScreenshot(selectedElements) {
+    async function buildScreenshotCanvas(selectedElements) {
       const theme = getStoredTheme();
-
       const container = document.createElement('div');
       container.className = 'screenshot-container';
       container.style.backgroundColor = theme.background;
@@ -755,19 +958,12 @@
 
       selectedElements.forEach(orig => {
         const clone = orig.cloneNode(true);
-        clone.classList.remove('selectable', 'selected');
-        clone.querySelectorAll('.selectable, .selected').forEach(el => {
-          el.classList.remove('selectable', 'selected');
-        });
-        clone.querySelectorAll('.favorite-btn').forEach(btn => btn.remove());
-
+        clone.classList.remove('is-selected');
+        clone.querySelectorAll('.couplet-menu, .couplet-check, .favorite-btn').forEach(el => el.remove());
         clone.style.color = theme.text;
         clone.querySelectorAll('*').forEach(el => {
-          if (!el.style.color) {
-            el.style.color = theme.text;
-          }
+          if (!el.style.color) el.style.color = theme.text;
         });
-
         container.appendChild(clone);
       });
 
@@ -778,79 +974,163 @@
         <p class="site-info">heyraan.com</p>
       `;
       container.appendChild(footer);
-
       document.body.appendChild(container);
 
       try {
-        const canvas = await html2canvas(container, { scale: 2, backgroundColor: theme.background });
-        const filename = 'poem.png';
-        const shouldShare = navigator.share && window.innerWidth <= 768;
-
-        if (shouldShare) {
-          await shareCanvas(canvas, filename);
-        } else {
-          await downloadCanvas(canvas, filename);
+        if (typeof html2canvas !== 'function') {
+          throw new Error('html2canvas missing');
         }
-      } catch (err) {
-        console.error('html2canvas error', err);
-        alert('مشکلی در ساخت تصویر پیش آمد.');
+        // Keep canvas within common browser size limits for long selections.
+        const estimatedHeight = container.scrollHeight || selectedElements.length * 160;
+        const scale = estimatedHeight * 2 > 14000 ? 1 : 2;
+        return await html2canvas(container, {
+          scale,
+          backgroundColor: theme.background,
+          useCORS: true,
+          logging: false
+        });
       } finally {
         container.remove();
-        clearSelection();
       }
     }
 
-    async function handleFinishSelection() {
-      if (!selecting) return;
+    async function handleTextShare() {
+      const selected = getSelectedCouplets();
+      if (!selected.length) return;
+      const text = formatCoupletsShareText(selected);
+      await shareOrCopyText(text);
+      exitSelection();
+    }
 
-      selecting = false;
-      doneBtn.style.display = 'none';
-      // Hide mobile finish button and show FAB
-      if (doneBtnMobile) {
-        doneBtnMobile.style.display = 'none';
+    async function handleImageShare() {
+      const selected = getSelectedCouplets();
+      if (!selected.length) return;
+      setImageButtonLoading(true);
+      // Let the loading UI paint before html2canvas blocks the main thread.
+      await waitForNextPaint();
+      try {
+        const canvas = await buildScreenshotCanvas(selected);
+        await openImageSheet(canvas);
+      } catch (err) {
+        console.error('html2canvas error', err);
+        showToast({ message: 'مشکلی در ساخت تصویر پیش آمد.' });
+      } finally {
+        setImageButtonLoading(false);
       }
-      if (fab) {
-        fab.style.display = 'flex';
-      }
-      screenshotBtn.style.display = 'inline-block';
-      if (postBtn) {
-        postBtn.style.display = 'inline-block';
-      }
-      hideHint();
-      document.body.classList.remove('selecting-mode');
+    }
 
-      const selectedElements = Array.from(document.querySelectorAll('.couplet.selected'));
-      if (selectedElements.length === 0) {
-        alert('هیچ بیتی انتخاب نکرده‌اید!');
-        clearSelection();
-        mode = null;
+    getSelectableCouplets().forEach(couplet => {
+      function toggleCoupletSelection(event) {
+        if (!selecting) return;
+        if (event.target.closest('[data-couplet-menu]')) return;
+        event.preventDefault();
+        setCoupletSelected(couplet, !couplet.classList.contains('is-selected'));
+        updateBar();
+      }
+
+      couplet.addEventListener('click', toggleCoupletSelection);
+    });
+
+    formatButtons.forEach(btn => {
+      btn.addEventListener('click', async () => {
+        if (btn.disabled) return;
+        const format = btn.dataset.shareFormat;
+        if (format === 'text') {
+          await handleTextShare();
+        } else if (format === 'image') {
+          await handleImageShare();
+        }
+      });
+    });
+
+    if (closeBarBtn) {
+      closeBarBtn.addEventListener('click', exitSelection);
+    }
+
+    if (imageSheet) {
+      imageSheet.querySelectorAll('[data-share-image-close]').forEach(el => {
+        el.addEventListener('click', closeImageSheet);
+      });
+    }
+
+    if (downloadBtn) {
+      downloadBtn.addEventListener('click', async () => {
+        if (!previewCanvas) return;
+        await downloadCanvas(previewCanvas, 'poem.png');
+        closeImageSheet();
+        exitSelection();
+      });
+    }
+
+    if (shareImageBtn) {
+      shareImageBtn.addEventListener('click', async () => {
+        if (!previewCanvas) return;
+        await shareCanvas(previewCanvas, 'poem.png');
+        closeImageSheet();
+        exitSelection();
+      });
+    }
+
+    document.addEventListener('keydown', event => {
+      if (event.key !== 'Escape') return;
+      if (imageSheet && imageSheet.classList.contains('share-image-sheet--open')) {
+        closeImageSheet();
         return;
       }
+      if (selecting) exitSelection();
+    });
 
-      const selectionData = selectedElements.map(mapCoupletData);
+    if (poemShareRoot) {
+      const trigger = poemShareRoot.querySelector('[data-poem-share-trigger]');
+      const menu = poemShareRoot.querySelector('[data-poem-share-menu]');
 
-      if (mode === 'screenshot') {
-        await handleScreenshot(selectedElements);
-      } else if (mode === 'post') {
-        if (postSheet) {
-          postSheet.open(selectionData);
-        } else {
-          console.warn('Post sheet is not initialised.');
-        }
-        clearSelection();
-      } else {
-        clearSelection();
+      function closePoemMenu() {
+        if (!menu || !trigger) return;
+        menu.hidden = true;
+        trigger.setAttribute('aria-expanded', 'false');
+        poemShareRoot.classList.remove('poem-share--open');
       }
 
-      mode = null;
+      function openPoemMenu() {
+        if (!menu || !trigger) return;
+        menu.hidden = false;
+        trigger.setAttribute('aria-expanded', 'true');
+        poemShareRoot.classList.add('poem-share--open');
+      }
+
+      if (trigger && menu) {
+        trigger.addEventListener('click', event => {
+          event.stopPropagation();
+          if (menu.hidden) openPoemMenu();
+          else closePoemMenu();
+        });
+
+        menu.addEventListener('click', event => event.stopPropagation());
+
+        menu.querySelectorAll('[data-action]').forEach(btn => {
+          btn.addEventListener('click', async () => {
+            const action = btn.dataset.action;
+            closePoemMenu();
+            if (action === 'poem-text') {
+              const text = formatCoupletsShareText(normalCouplets);
+              await shareOrCopyText(text);
+            } else if (action === 'poem-link') {
+              await shareOrCopyUrl(window.location.href.split('?')[0], poemTitle || poetName);
+            }
+          });
+        });
+
+        document.addEventListener('click', closePoemMenu);
+        document.addEventListener('keydown', event => {
+          if (event.key === 'Escape') closePoemMenu();
+        });
+      }
     }
 
-    // Attach handler to both desktop and mobile finish buttons
-    doneBtn.addEventListener('click', handleFinishSelection);
-
-    if (doneBtnMobile) {
-      doneBtnMobile.addEventListener('click', handleFinishSelection);
-    }
+    window.PoemShare = {
+      enter: enterSelection,
+      exit: exitSelection
+    };
   }
 
   function initFeedInteractions() {
@@ -1005,20 +1285,22 @@
     }
 
     function enterFocusMode() {
+      if (window.PoemShare && typeof window.PoemShare.exit === 'function') {
+        window.PoemShare.exit();
+      }
+
       // Hide normal view elements
       if (normalCouplets) normalCouplets.style.display = 'none';
       const header = document.querySelector('header');
       const breadcrumb = document.querySelector('.breadcrumb');
-      const poemTitle = document.querySelector('.poem h2');
-      const screenshotControls = document.querySelector('.screenshot-controls');
+      const poemTitleRow = document.querySelector('.poem-title-row');
       const poemNav = document.querySelector('.poem-nav');
       const bottomNav = document.querySelector('.bottom-nav');
       const fab = document.getElementById('poem-fab');
       
       if (header) header.style.display = 'none';
       if (breadcrumb) breadcrumb.style.display = 'none';
-      if (poemTitle) poemTitle.style.display = 'none';
-      if (screenshotControls) screenshotControls.style.display = 'none';
+      if (poemTitleRow) poemTitleRow.style.display = 'none';
       if (poemNav) poemNav.style.display = 'none';
       if (bottomNav) bottomNav.style.display = 'none';
       if (fab) fab.style.display = 'none';
@@ -1041,16 +1323,14 @@
       if (normalCouplets) normalCouplets.style.display = '';
       const header = document.querySelector('header');
       const breadcrumb = document.querySelector('.breadcrumb');
-      const poemTitle = document.querySelector('.poem h2');
-      const screenshotControls = document.querySelector('.screenshot-controls');
+      const poemTitleRow = document.querySelector('.poem-title-row');
       const poemNav = document.querySelector('.poem-nav');
       const bottomNav = document.querySelector('.bottom-nav');
       const fab = document.getElementById('poem-fab');
       
       if (header) header.style.display = '';
       if (breadcrumb) breadcrumb.style.display = '';
-      if (poemTitle) poemTitle.style.display = '';
-      if (screenshotControls) screenshotControls.style.display = '';
+      if (poemTitleRow) poemTitleRow.style.display = '';
       if (poemNav) poemNav.style.display = '';
       if (bottomNav) bottomNav.style.display = '';
       if (fab) fab.style.display = '';
@@ -1114,8 +1394,9 @@
       }
     }, { passive: true });
 
-    // Expose enterFocusMode for FAB menu
+    // Expose focus mode helpers for FAB / share
     window.enterFocusMode = enterFocusMode;
+    window.exitFocusMode = exitFocusMode;
   }
 
   // ----- Poem FAB Menu (Mobile) -----
@@ -1135,26 +1416,37 @@
         if (isOpen) {
           fab.style.display = 'none';
         }
-      }, 150);
+      }, 100);
       menu.classList.add('poem-fab-menu--open');
       fab.setAttribute('aria-expanded', 'true');
       menu.setAttribute('aria-hidden', 'false');
     }
 
-    function closeMenu() {
+    function showFab() {
+      if (isOpen) return;
+      if (document.querySelector('.color-picker.color-picker--open')) return;
+      fab.style.display = 'flex';
+      requestAnimationFrame(() => {
+        fab.style.opacity = '0.6';
+      });
+    }
+
+    function hideFab() {
+      fab.style.opacity = '0';
+      fab.style.display = 'none';
+    }
+
+    function closeMenu(options = {}) {
+      const restoreFab = options.restoreFab !== false;
       isOpen = false;
       menu.classList.remove('poem-fab-menu--open');
       fab.setAttribute('aria-expanded', 'false');
       menu.setAttribute('aria-hidden', 'true');
-      // Show FAB again after menu closes (with slight delay for animation)
-      setTimeout(() => {
-        if (!isOpen) {
-          fab.style.display = 'flex';
-          requestAnimationFrame(() => {
-            fab.style.opacity = '0.6';
-          });
-        }
-      }, 200);
+      if (restoreFab) {
+        setTimeout(() => {
+          if (!isOpen) showFab();
+        }, 120);
+      }
     }
 
     function toggleMenu() {
@@ -1165,9 +1457,15 @@
       }
     }
 
+    window.PoemFab = {
+      show: showFab,
+      hide: hideFab
+    };
+
     // FAB click toggles menu
     fab.addEventListener('click', (e) => {
       e.stopPropagation();
+      fab.blur();
       toggleMenu();
     });
 
@@ -1192,23 +1490,22 @@
           return;
         }
 
+        if (action === 'theme') {
+          // Replace FAB menu with color picker; keep FAB hidden.
+          closeMenu({ restoreFab: false });
+          hideFab();
+          setTimeout(() => {
+            if (window.ColorPicker) {
+              window.ColorPicker.open();
+            }
+          }, 100);
+          return;
+        }
+
         // Close menu for other actions
         closeMenu();
 
-        if (action === 'screenshot') {
-          // Trigger screenshot button click
-          const screenshotBtn = document.getElementById('start-selection');
-          if (screenshotBtn) {
-            screenshotBtn.click();
-          }
-        } else if (action === 'post') {
-          // Trigger post button click
-          const postBtn = document.getElementById('start-post');
-          if (postBtn) {
-            postBtn.click();
-          }
-        } else if (action === 'focus') {
-          // Enter focus mode
+        if (action === 'focus') {
           if (window.enterFocusMode) {
             window.enterFocusMode();
           }
@@ -1422,12 +1719,215 @@
     }
   }
 
+  function initAuthLoginForm() {
+    const form = document.getElementById('authLoginForm');
+    if (!form) return;
+
+    const identifierInput = document.getElementById('loginIdentifierInput');
+    const identifierError = document.getElementById('loginIdentifierError');
+    const modeInput = document.getElementById('authModeInput');
+    const submitBtn = document.getElementById('authSubmitBtn');
+    const submitLabel = document.getElementById('authSubmitLabel');
+    const loginPanel = document.getElementById('authLoginPasswordPanel');
+    const setPanel = document.getElementById('authSetPasswordPanel');
+    const setConfirmPanel = document.getElementById('authSetPasswordConfirmPanel');
+    const loginPasswordInput = document.getElementById('loginPasswordInput');
+    const setPasswordInput = document.getElementById('setPasswordInput');
+    const setPasswordConfirmInput = document.getElementById('setPasswordConfirmInput');
+    const loginPasswordError = document.getElementById('loginPasswordError');
+    const setPasswordError = document.getElementById('setPasswordError');
+    const setPasswordConfirmError = document.getElementById('setPasswordConfirmError');
+
+    if (
+      !identifierInput ||
+      !modeInput ||
+      !submitBtn ||
+      !submitLabel ||
+      !loginPanel ||
+      !setPanel ||
+      !setConfirmPanel ||
+      !loginPasswordInput ||
+      !setPasswordInput ||
+      !setPasswordConfirmInput
+    ) {
+      return;
+    }
+
+    let step = form.dataset.step || '';
+    let lockedIdentifier = step ? identifierInput.value.trim() : '';
+    let lookupInFlight = false;
+
+    function setLoading(isLoading) {
+      submitBtn.classList.toggle('is-loading', isLoading);
+      submitBtn.disabled = isLoading;
+      submitBtn.setAttribute('aria-busy', isLoading ? 'true' : 'false');
+    }
+
+    function setFieldError(el, message) {
+      if (!el) return;
+      el.textContent = message || '';
+    }
+
+    function clearStepErrors() {
+      setFieldError(identifierError, '');
+      setFieldError(loginPasswordError, '');
+      setFieldError(setPasswordError, '');
+      setFieldError(setPasswordConfirmError, '');
+      identifierInput.classList.remove('invalid');
+      loginPasswordInput.classList.remove('invalid');
+      setPasswordInput.classList.remove('invalid');
+      setPasswordConfirmInput.classList.remove('invalid');
+    }
+
+    function clearEnterAnimation(panel) {
+      panel.classList.remove('auth-step-panel--enter', 'auth-step-panel--enter-delayed');
+    }
+
+    function revealPanel(panel, { animate = true, delay = false } = {}) {
+      const wasHidden = panel.hidden;
+      clearEnterAnimation(panel);
+      panel.hidden = false;
+      if (!animate || !wasHidden) return;
+      // Restart CSS enter animation when a step panel appears.
+      void panel.offsetWidth;
+      panel.classList.add('auth-step-panel--enter');
+      if (delay) panel.classList.add('auth-step-panel--enter-delayed');
+    }
+
+    function hidePanel(panel) {
+      clearEnterAnimation(panel);
+      panel.hidden = true;
+    }
+
+    function applyStep(nextStep, { animate = true } = {}) {
+      step = nextStep || '';
+      form.dataset.step = step;
+      modeInput.value = step;
+
+      const isLogin = step === 'login';
+      const isSet = step === 'set_password' || step === 'signup';
+
+      if (isLogin) {
+        revealPanel(loginPanel, { animate });
+      } else {
+        hidePanel(loginPanel);
+      }
+
+      if (isSet) {
+        revealPanel(setPanel, { animate });
+        revealPanel(setConfirmPanel, { animate, delay: true });
+      } else {
+        hidePanel(setPanel);
+        hidePanel(setConfirmPanel);
+      }
+
+      loginPasswordInput.disabled = !isLogin;
+      setPasswordInput.disabled = !isSet;
+      setPasswordConfirmInput.disabled = !isSet;
+
+      loginPasswordInput.name = isLogin ? 'password' : 'password_login';
+      setPasswordInput.name = isSet ? 'password' : 'password_new';
+      setPasswordConfirmInput.name = isSet ? 'passwordConfirm' : 'passwordConfirm_unused';
+
+      submitLabel.textContent = isLogin ? 'ورود' : 'ادامه';
+
+      if (isLogin) {
+        loginPasswordInput.focus();
+      } else if (isSet) {
+        setPasswordInput.focus();
+      }
+    }
+
+    function resetToIdentifierStep() {
+      lockedIdentifier = '';
+      applyStep('', { animate: false });
+      loginPasswordInput.value = '';
+      setPasswordInput.value = '';
+      setPasswordConfirmInput.value = '';
+      clearStepErrors();
+    }
+
+    // Initial paint: show any server-rendered step without entrance motion.
+    applyStep(step, { animate: false });
+
+    identifierInput.addEventListener('input', () => {
+      if (!step) return;
+      if (identifierInput.value.trim() === lockedIdentifier) return;
+      resetToIdentifierStep();
+    });
+
+    form.addEventListener('submit', async event => {
+      if (step) {
+        if (submitBtn.classList.contains('is-loading')) {
+          event.preventDefault();
+          return;
+        }
+        setLoading(true);
+        return;
+      }
+
+      event.preventDefault();
+      if (lookupInFlight) return;
+
+      const identifier = identifierInput.value.trim();
+      clearStepErrors();
+
+      if (!identifier) {
+        identifierInput.classList.add('invalid');
+        setFieldError(identifierError, 'ایمیل یا نام کاربری را وارد کنید.');
+        return;
+      }
+
+      lookupInFlight = true;
+      setLoading(true);
+
+      try {
+        const nextInput = form.querySelector('input[name="next"]');
+        const payload = { identifier };
+        if (nextInput && nextInput.value) {
+          payload.next = nextInput.value;
+        }
+
+        const response = await fetch('/auth/login/lookup', {
+          method: 'POST',
+          headers: {
+            Accept: 'application/json',
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify(payload),
+          credentials: 'same-origin'
+        });
+
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          identifierInput.classList.add('invalid');
+          setFieldError(
+            identifierError,
+            data.error || 'درخواست ناموفق بود. دوباره امتحان کنید.'
+          );
+          return;
+        }
+
+        lockedIdentifier = data.identifier || identifier;
+        identifierInput.value = lockedIdentifier;
+        applyStep(data.mode);
+      } catch (err) {
+        identifierInput.classList.add('invalid');
+        setFieldError(identifierError, 'ارتباط برقرار نشد. دوباره امتحان کنید.');
+      } finally {
+        lookupInFlight = false;
+        setLoading(false);
+      }
+    });
+  }
+
   onReady(async () => {
     initTheme();
     initColorPicker();
-    initFavoriteButtons();
-    const postSheet = initPostSheet();
-    initCoupletSelection(postSheet);
+    initAuthLoginForm();
+    await importLocalFavoritesIfNeeded();
+    await initCoupletMenus();
+    initPoemShare();
     initFeedInteractions();
     initPoemFabMenu();
     initFontSize();

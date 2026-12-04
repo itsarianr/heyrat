@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <%- include('../partials/header', { includePwaMeta: true }) %>
+  <title><%= typeof isEdit !== 'undefined' && isEdit ? 'ویرایش پروفایل' : 'ساخت پروفایل' %> - حیران</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body class="page-auth">
+  <%- include('../partials/header') %>
+
+  <%
+    const editing = typeof isEdit !== 'undefined' && isEdit;
+    const pageTitle = editing ? 'ویرایش پروفایل' : 'ساخت پروفایل';
+    const submitLabel = editing ? 'ذخیره' : 'ساخت پروفایل';
+  %>
+
+  <main class="auth-page">
+    <form method="POST" action="/auth/username" class="auth-form auth-form--screen">
+      <div class="auth-page__stage">
+        <div class="auth-page__content">
+          <h2 class="auth-title"><%= pageTitle %></h2>
+
+          <div class="auth-fields">
+            <div class="auth-field">
+              <input
+                id="displayNameInput"
+                name="displayName"
+                type="text"
+                class="auth-input auth-input--rtl<%= fieldErrors && fieldErrors.displayName ? ' invalid' : '' %>"
+                value="<%= values && values.displayName ? values.displayName : '' %>"
+                placeholder="نام شما (فارسی)"
+                required
+                maxlength="40"
+                minlength="2"
+                autocomplete="nickname"
+                dir="rtl"
+              />
+              <p class="auth-field-hint">در پروفایل شما نمایش داده می‌شود.</p>
+              <p class="auth-field-error"><%= fieldErrors && fieldErrors.displayName ? fieldErrors.displayName : '' %></p>
+            </div>
+
+            <div class="auth-field">
+              <div class="auth-url-field<%= fieldErrors && fieldErrors.username ? ' auth-url-field--invalid' : '' %>">
+                <span class="auth-url-prefix" dir="ltr">heyraan.com/</span>
+                <input
+                  id="usernameInput"
+                  name="username"
+                  type="text"
+                  class="auth-url-input"
+                  value="<%= values && values.username ? values.username : '' %>"
+                  placeholder="username"
+                  required
+                  maxlength="20"
+                  minlength="3"
+                  pattern="[a-zA-Z0-9_]+"
+                  autocomplete="username"
+                  dir="ltr"
+                  spellcheck="false"
+                  autocapitalize="off"
+                />
+              </div>
+              <p class="auth-field-hint">به عنوان آدرس عمومی پروفایل شما در حیران خواهد بود.</p>
+              <p class="auth-field-error"><%= fieldErrors && fieldErrors.username ? fieldErrors.username : '' %></p>
+            </div>
+
+            <%
+              const selectedAvatar = values && values.avatar ? values.avatar : 'water';
+              const avatarLabels = {
+                water: 'آب',
+                earth: 'خاک',
+                wind: 'باد',
+                fire: 'آتش'
+              };
+            %>
+            <div class="auth-field auth-field--avatar">
+              <p class="avatar-picker__title" id="avatarPickerTitle">نماد پروفایل</p>
+              <div
+                class="avatar-picker<%= fieldErrors && fieldErrors.avatar ? ' avatar-picker--invalid' : '' %>"
+                role="radiogroup"
+                aria-labelledby="avatarPickerTitle"
+              >
+                <% (typeof avatarIds !== 'undefined' ? avatarIds : ['water', 'earth', 'wind', 'fire']).forEach(function (id) { %>
+                  <label class="avatar-picker__option">
+                    <input
+                      class="avatar-picker__input"
+                      type="radio"
+                      name="avatar"
+                      value="<%= id %>"
+                      <%= selectedAvatar === id ? 'checked' : '' %>
+                      aria-label="<%= avatarLabels[id] || id %>"
+                    />
+                    <span class="avatar-picker__face">
+                      <%- include('../partials/avatar-svg', { avatar: id, className: 'avatar-svg' }) %>
+                    </span>
+                  </label>
+                <% }) %>
+              </div>
+              <p class="auth-field-error"><%= fieldErrors && fieldErrors.avatar ? fieldErrors.avatar : '' %></p>
+            </div>
+          </div>
+
+          <div class="auth-submit-bar">
+            <button type="submit" class="btn btn--primary auth-submit">
+              <%= submitLabel %>
+            </button>
+          </div>
+        </div>
+      </div>
+    </form>
+  </main>
+
+  <%- include('../partials/footer') %>
+
+  <script src="/client.js"></script>
+</body>
+</html>

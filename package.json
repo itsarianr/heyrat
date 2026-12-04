@@ -18,6 +18,7 @@
   "license": "ISC",
   "description": "Minimal Persian poetry website - monolithic Node.js + Express + EJS app",
   "dependencies": {
+    "connect-sqlite3": "^0.9.18",
     "dotenv": "^17.2.3",
     "ejs": "^3.1.10",
     "express": "^5.1.0",

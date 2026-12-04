@@ -4,20 +4,94 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <%- include('partials/header', { includePwaMeta: true }) %>
-  <title>علاقه‌مندی‌ها - حیران</title>
+  <title>گنجینه - حیران</title>
   <link rel="stylesheet" href="/styles.css" />
 </head>
 <body>
   <%- include('partials/header') %>
 
   <main>
-    <h2>علاقه‌مندی‌ها</h2>
+    <h2>گنجینه</h2>
+
+    <section class="treasure-stats" id="treasure-stats" hidden>
+      <p class="treasure-stats__total" id="treasure-total"></p>
+      <aside class="treasure-login-hint" id="treasure-login-hint" hidden>
+        <button type="button" class="treasure-login-hint__close" id="treasure-login-hint-close" aria-label="بستن">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <path d="M18 6 6 18"/><path d="m6 6 12 12"/>
+          </svg>
+        </button>
+        <p class="treasure-login-hint__text">گنجینهٔ شما فعلاً فقط روی این دستگاه ذخیره شده. برای نگه داشتن آن، وارد حساب خود شوید.</p>
+        <a class="treasure-login-hint__btn" href="/auth/login?next=%2Ffavorites%3Fsynced%3D1">ورود / عضویت</a>
+      </aside>
+      <aside class="treasure-login-hint" id="treasure-synced-hint" hidden>
+        <button type="button" class="treasure-login-hint__close" id="treasure-synced-hint-close" aria-label="بستن">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <path d="M18 6 6 18"/><path d="m6 6 12 12"/>
+          </svg>
+        </button>
+        <p class="treasure-login-hint__text">گنجینهٔ شما به حسابتان متصل شد.</p>
+      </aside>
+      <div class="treasure-stats__chips" id="treasure-chips" role="tablist" aria-label="فیلتر بر اساس شاعر"></div>
+    </section>
 
     <div id="favorites-container">
-      <p id="empty-message" style="display: none; margin-top: 20px;">
-        هنوز بیتی به علاقه‌مندی‌ها اضافه نشده است.
-      </p>
-      <div id="favorites-list"></div>
+      <div id="empty-message" class="treasure-empty" <%= (serverFavorites && serverFavorites.length === 0) ? '' : 'hidden' %>>
+        <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="treasure-empty__icon" aria-hidden="true">
+          <path d="M16.051 12.616a1 1 0 0 1 1.909.024l.737 1.452a1 1 0 0 0 .737.535l1.634.256a1 1 0 0 1 .588 1.806l-1.172 1.168a1 1 0 0 0-.282.866l.259 1.613a1 1 0 0 1-1.541 1.134l-1.465-.75a1 1 0 0 0-.912 0l-1.465.75a1 1 0 0 1-1.539-1.133l.258-1.613a1 1 0 0 0-.282-.866l-1.156-1.153a1 1 0 0 1 .572-1.822l1.633-.256a1 1 0 0 0 .737-.535z"/>
+          <path d="M8 15H7a4 4 0 0 0-4 4v2"/>
+          <circle cx="10" cy="7" r="4"/>
+        </svg>
+        <p>ابیات موردعلاقه‌تان در گنجینهٔ شما ذخیره می‌شوند.</p>
+      </div>
+
+      <div id="favorites-list">
+        <% if (serverFavorites && serverFavorites.length) { %>
+          <% serverFavorites.forEach(function(data) { %>
+            <article
+              class="treasure-item"
+              data-poet-id="<%= data.poetId %>"
+              data-poet-name="<%= data.poetName %>"
+              data-book-id="<%= data.bookId %>"
+              data-book-title="<%= data.bookTitle %>"
+              data-section-id="<%= data.sectionId %>"
+              data-section-title="<%= data.sectionTitle || '' %>"
+              data-couplet-index="<%= data.coupletIndex %>"
+            >
+              <div class="treasure-item__menu" data-treasure-menu>
+                <button
+                  type="button"
+                  class="treasure-item__menu-trigger"
+                  data-treasure-menu-trigger
+                  aria-label="عملیات بیت"
+                  aria-expanded="false"
+                  aria-haspopup="true"
+                >
+                  <svg class="treasure-item__menu-trigger-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="12" cy="5" r="1"/>
+                    <circle cx="12" cy="12" r="1"/>
+                    <circle cx="12" cy="19" r="1"/>
+                  </svg>
+                </button>
+                <div class="treasure-item__menu-dropdown" role="menu" hidden data-treasure-menu-dropdown>
+                  <button type="button" class="treasure-item__menu-item" role="menuitem" data-action="mind">
+                    <svg class="treasure-item__menu-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+                      <circle cx="12" cy="7" r="4"/>
+                    </svg>
+                    <span>انتخاب برای «حال این روزها»</span>
+                  </button>
+                </div>
+              </div>
+              <a href="/<%= data.poetId %>/<%= data.bookId %>/<%= data.sectionId %>?highlight=<%= data.coupletIndex %>" class="treasure-item__link">
+                <p class="treasure-item__verse"><%= data.verses[0] %></p>
+                <p class="treasure-item__verse"><%= data.verses[1] %></p>
+                <p class="treasure-item__meta"><span><%= data.poetName %> · <%= data.bookTitle %></span><svg class="treasure-item__chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></p>
+              </a>
+            </article>
+          <% }) %>
+        <% } %>
+      </div>
     </div>
   </main>
 
@@ -25,68 +99,309 @@
 
   <script src="/client.js"></script>
   <script>
-    function applyFontSize() {
-      const savedSize = localStorage.getItem('heyraan-font-size');
-      if (savedSize) {
-        document.querySelectorAll('.verse').forEach(function(verse) {
+    (function () {
+      var isGuest = <%- serverFavorites ? 'false' : 'true' %>;
+      var activePoet = 'all';
+      var HINT_DISMISS_KEY = 'heyrat_treasure_login_hint_dismissed';
+      var chipsBound = false;
+
+      function faNum(n) {
+        return Number(n).toLocaleString('fa-IR');
+      }
+
+      function escapeHtml(text) {
+        return String(text || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function applyFontSize() {
+        var savedSize = localStorage.getItem('heyraan-font-size');
+        if (!savedSize) return;
+        document.querySelectorAll('.treasure-item__verse').forEach(function (verse) {
           verse.style.fontSize = savedSize + 'em';
         });
       }
-    }
 
-    function renderFavorites() {
-      const favorites = window.Favorites.getFavorites();
-      const container = document.getElementById('favorites-list');
-      const emptyMessage = document.getElementById('empty-message');
-
-      const favoriteIds = Object.keys(favorites);
-
-      if (favoriteIds.length === 0) {
-        emptyMessage.style.display = 'block';
-        container.innerHTML = '';
-        return;
+      function itemHtml(data) {
+        var url = '/' + data.poetId + '/' + data.bookId + '/' + data.sectionId +
+          (data.coupletIndex != null ? '?highlight=' + encodeURIComponent(data.coupletIndex) : '');
+        var verses = data.verses || [];
+        return '' +
+          '<article class="treasure-item"' +
+            ' data-poet-id="' + escapeHtml(data.poetId) + '"' +
+            ' data-poet-name="' + escapeHtml(data.poetName) + '"' +
+            ' data-book-id="' + escapeHtml(data.bookId) + '"' +
+            ' data-book-title="' + escapeHtml(data.bookTitle) + '"' +
+            ' data-section-id="' + escapeHtml(data.sectionId) + '"' +
+            ' data-section-title="' + escapeHtml(data.sectionTitle || '') + '"' +
+            ' data-couplet-index="' + escapeHtml(data.coupletIndex) + '"' +
+          '>' +
+            '<div class="treasure-item__menu" data-treasure-menu>' +
+              '<button type="button" class="treasure-item__menu-trigger" data-treasure-menu-trigger aria-label="عملیات بیت" aria-expanded="false" aria-haspopup="true">' +
+                '<svg class="treasure-item__menu-trigger-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+                  '<circle cx="12" cy="5" r="1"/>' +
+                  '<circle cx="12" cy="12" r="1"/>' +
+                  '<circle cx="12" cy="19" r="1"/>' +
+                '</svg>' +
+              '</button>' +
+              '<div class="treasure-item__menu-dropdown" role="menu" hidden data-treasure-menu-dropdown>' +
+                '<button type="button" class="treasure-item__menu-item" role="menuitem" data-action="mind">' +
+                  '<svg class="treasure-item__menu-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+                    '<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>' +
+                    '<circle cx="12" cy="7" r="4"/>' +
+                  '</svg>' +
+                  '<span>انتخاب برای «حال این روزها»</span>' +
+                '</button>' +
+              '</div>' +
+            '</div>' +
+            '<a href="' + url + '" class="treasure-item__link">' +
+              '<p class="treasure-item__verse">' + escapeHtml(verses[0]) + '</p>' +
+              '<p class="treasure-item__verse">' + escapeHtml(verses[1]) + '</p>' +
+              '<p class="treasure-item__meta"><span>' + escapeHtml(data.poetName) + ' · ' + escapeHtml(data.bookTitle) + '</span><svg class="treasure-item__chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></p>' +
+            '</a>' +
+          '</article>';
       }
 
-      emptyMessage.style.display = 'none';
+      function renderItems(items) {
+        document.getElementById('favorites-list').innerHTML = (items || []).map(itemHtml).join('');
+      }
 
-      const sortedFavorites = favoriteIds
-        .map(id => ({ id, data: favorites[id] }))
-        .sort((a, b) => {
-          if (a.data.poetName !== b.data.poetName) {
-            return a.data.poetName.localeCompare(b.data.poetName, 'fa');
+      function renderGuestFavorites() {
+        var favorites = window.Favorites.getFavorites();
+        var items = Object.keys(favorites)
+          .map(function (id) { return favorites[id]; })
+          .filter(Boolean)
+          .reverse();
+        renderItems(items);
+      }
+
+      function collectStats(cards) {
+        var map = {};
+        cards.forEach(function (card) {
+          var id = card.dataset.poetId;
+          if (!map[id]) map[id] = { id: id, name: card.dataset.poetName, count: 0 };
+          map[id].count += 1;
+        });
+        return Object.keys(map)
+          .map(function (id) { return map[id]; })
+          .sort(function (a, b) { return b.count - a.count || a.name.localeCompare(b.name, 'fa'); });
+      }
+
+      function applyFilter() {
+        document.querySelectorAll('#favorites-list .treasure-item').forEach(function (card) {
+          card.hidden = activePoet !== 'all' && card.dataset.poetId !== activePoet;
+        });
+        document.querySelectorAll('.treasure-chip').forEach(function (chip) {
+          var on = chip.dataset.poet === activePoet;
+          chip.classList.toggle('treasure-chip--active', on);
+          chip.setAttribute('aria-selected', on ? 'true' : 'false');
+        });
+      }
+
+      function renderStats(options) {
+        options = options || {};
+        var cards = Array.prototype.slice.call(document.querySelectorAll('#favorites-list .treasure-item'));
+        var statsEl = document.getElementById('treasure-stats');
+        var emptyEl = document.getElementById('empty-message');
+        var loginHint = document.getElementById('treasure-login-hint');
+        var syncedHint = document.getElementById('treasure-synced-hint');
+
+        if (cards.length === 0) {
+          statsEl.hidden = true;
+          emptyEl.hidden = false;
+          if (loginHint) loginHint.hidden = true;
+          if (syncedHint && !options.showSynced) syncedHint.hidden = true;
+          return;
+        }
+
+        emptyEl.hidden = true;
+        statsEl.hidden = false;
+
+        var stats = collectStats(cards);
+        document.getElementById('treasure-total').innerHTML =
+          '<strong>' + faNum(cards.length) + '</strong> بیت از <strong>' + faNum(stats.length) + '</strong> شاعر در گنجینهٔ شماست.';
+
+        var hintDismissed = localStorage.getItem(HINT_DISMISS_KEY) === '1';
+        if (loginHint) {
+          loginHint.hidden = !(isGuest && !hintDismissed);
+        }
+        if (syncedHint) {
+          syncedHint.hidden = !options.showSynced;
+        }
+
+        var chips = [{ id: 'all', name: 'همه', count: cards.length }].concat(stats);
+        var chipsEl = document.getElementById('treasure-chips');
+        chipsEl.innerHTML = chips.map(function (s) {
+          return '<button type="button" class="treasure-chip" role="tab" data-poet="' + escapeHtml(s.id) + '">' +
+            '<span>' + escapeHtml(s.name) + '</span>' +
+            '<span class="treasure-chip__count">' + faNum(s.count) + '</span>' +
+          '</button>';
+        }).join('');
+
+        if (!chipsBound) {
+          chipsBound = true;
+          chipsEl.addEventListener('click', function (event) {
+            var chip = event.target.closest('.treasure-chip');
+            if (!chip) return;
+            activePoet = chip.dataset.poet;
+            applyFilter();
+          });
+        }
+
+        applyFilter();
+      }
+
+      async function fetchServerLikes() {
+        try {
+          var response = await fetch('/api/couplet-likes', { credentials: 'same-origin' });
+          if (!response.ok) return [];
+          var data = await response.json();
+          return Array.isArray(data.likes) ? data.likes : [];
+        } catch (err) {
+          console.error('failed to load favorites', err);
+          return [];
+        }
+      }
+
+      function closeTreasureMenus() {
+        document.querySelectorAll('[data-treasure-menu]').forEach(function (menu) {
+          menu.classList.remove('treasure-item__menu--open');
+          var trigger = menu.querySelector('[data-treasure-menu-trigger]');
+          var dropdown = menu.querySelector('[data-treasure-menu-dropdown]');
+          if (trigger) trigger.setAttribute('aria-expanded', 'false');
+          if (dropdown) dropdown.hidden = true;
+        });
+      }
+
+      function setTreasureMenuOpen(menu, open) {
+        if (!menu) return;
+        var trigger = menu.querySelector('[data-treasure-menu-trigger]');
+        var dropdown = menu.querySelector('[data-treasure-menu-dropdown]');
+        menu.classList.toggle('treasure-item__menu--open', open);
+        if (trigger) trigger.setAttribute('aria-expanded', open ? 'true' : 'false');
+        if (dropdown) dropdown.hidden = !open;
+      }
+
+      function coupletDataFromItem(item) {
+        if (!item) return null;
+        var verses = Array.prototype.map.call(
+          item.querySelectorAll('.treasure-item__verse'),
+          function (el) { return el.textContent.trim(); }
+        );
+        return {
+          poetId: item.dataset.poetId,
+          poetName: item.dataset.poetName,
+          bookId: item.dataset.bookId,
+          bookTitle: item.dataset.bookTitle,
+          sectionId: item.dataset.sectionId,
+          sectionTitle: item.dataset.sectionTitle || '',
+          coupletIndex: Number.parseInt(item.dataset.coupletIndex, 10),
+          verses: verses
+        };
+      }
+
+      function bindTreasureMenus() {
+        var list = document.getElementById('favorites-list');
+        if (!list || list.dataset.menusBound === '1') return;
+        list.dataset.menusBound = '1';
+
+        list.addEventListener('click', function (event) {
+          var trigger = event.target.closest('[data-treasure-menu-trigger]');
+          if (trigger) {
+            event.preventDefault();
+            event.stopPropagation();
+            var menu = trigger.closest('[data-treasure-menu]');
+            var willOpen = menu && !menu.classList.contains('treasure-item__menu--open');
+            closeTreasureMenus();
+            if (willOpen) setTreasureMenuOpen(menu, true);
+            return;
           }
-          return a.data.bookTitle.localeCompare(b.data.bookTitle, 'fa');
+
+          var mindBtn = event.target.closest('[data-action="mind"]');
+          if (mindBtn) {
+            event.preventDefault();
+            event.stopPropagation();
+            var item = mindBtn.closest('.treasure-item');
+            closeTreasureMenus();
+            var payload = coupletDataFromItem(item);
+            if (!payload || Number.isNaN(payload.coupletIndex)) {
+              if (window.Favorites && window.Favorites.showToast) {
+                window.Favorites.showToast('این بیت کامل نیست.');
+              }
+              return;
+            }
+            if (window.Favorites && window.Favorites.setMindCouplet) {
+              window.Favorites.setMindCouplet(payload);
+            }
+          }
         });
 
-      container.innerHTML = sortedFavorites.map(({ id, data }) => {
-        const url = `/${data.poetId}/${data.bookId}/${data.sectionId}`;
-        return `
-          <a href="${url}" class="favorite-card">
-            <div class="favorite-couplet">
-              <p class="verse verse-first">${data.verses[0]}</p>
-              <p class="verse verse-second">${data.verses[1]}</p>
-            </div>
-            <div class="favorite-meta">
-              <span>${data.poetName}</span>
-              <span class="separator">•</span>
-              <span class="book-title">${data.bookTitle}</span>
-              <svg class="favorite-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="m15 18-6-6 6-6"/>
-              </svg>
-            </div>
-          </a>
-        `;
-      }).join('');
-      
-      applyFontSize();
-    }
+        document.addEventListener('click', function () {
+          closeTreasureMenus();
+        });
 
-    if (document.readyState === 'loading') {
-      document.addEventListener('DOMContentLoaded', renderFavorites);
-    } else {
-      renderFavorites();
-    }
+        document.addEventListener('keydown', function (event) {
+          if (event.key === 'Escape') closeTreasureMenus();
+        });
+      }
+
+      async function init() {
+        var closeLogin = document.getElementById('treasure-login-hint-close');
+        if (closeLogin) {
+          closeLogin.addEventListener('click', function () {
+            localStorage.setItem(HINT_DISMISS_KEY, '1');
+            var hintEl = document.getElementById('treasure-login-hint');
+            if (hintEl) hintEl.hidden = true;
+          });
+        }
+
+        var closeSynced = document.getElementById('treasure-synced-hint-close');
+        if (closeSynced) {
+          closeSynced.addEventListener('click', function () {
+            var hintEl = document.getElementById('treasure-synced-hint');
+            if (hintEl) hintEl.hidden = true;
+          });
+        }
+
+        bindTreasureMenus();
+
+        var params = new URLSearchParams(window.location.search);
+        var justSynced = !isGuest && params.get('synced') === '1';
+
+        if (isGuest) {
+          renderGuestFavorites();
+          renderStats();
+          applyFontSize();
+          return;
+        }
+
+        if (justSynced) {
+          if (window.Favorites && window.Favorites.importLocalFavoritesIfNeeded) {
+            await window.Favorites.importLocalFavoritesIfNeeded();
+          }
+          var likes = await fetchServerLikes();
+          renderItems(likes);
+          renderStats({ showSynced: true });
+          applyFontSize();
+          params.delete('synced');
+          var nextUrl = window.location.pathname + (params.toString() ? '?' + params.toString() : '');
+          window.history.replaceState({}, '', nextUrl);
+          return;
+        }
+
+        renderStats();
+        applyFontSize();
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', function () { init(); });
+      } else {
+        init();
+      }
+    })();
   </script>
 </body>
 </html>
-

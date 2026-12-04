@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <%- include('partials/header', { includePwaMeta: true }) %>
+  <title><%= profileUser.username %> - حیران</title>
+  <meta property="og:title" content="<%= profileUser.username %> در حیران">
+  <meta property="og:description" content="پروفایل شعرخوانی <%= profileUser.username %>">
+  <meta property="og:url" content="https://heyraan.com/<%= profileUser.username %>">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <%- include('partials/header') %>
+
+  <main class="profile-page">
+    <header class="profile-header">
+      <% if (isOwner) { %>
+        <div class="profile-menu" data-profile-menu>
+          <button
+            type="button"
+            class="profile-menu__trigger"
+            aria-label="منوی پروفایل"
+            aria-expanded="false"
+            aria-haspopup="true"
+            data-profile-menu-trigger
+          >
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <circle cx="12" cy="5" r="1.6"/>
+              <circle cx="12" cy="12" r="1.6"/>
+              <circle cx="12" cy="19" r="1.6"/>
+            </svg>
+          </button>
+          <div class="profile-menu__dropdown" role="menu" hidden data-profile-menu-dropdown>
+            <a href="/auth/username" class="profile-menu__item" role="menuitem">
+              <svg class="profile-menu__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
+                <path d="M18.375 2.625a1 1 0 0 1 3 3l-9.013 9.014a2 2 0 0 1-.853.505l-2.873.84a.5.5 0 0 1-.62-.62l.84-2.873a2 2 0 0 1 .506-.852z" />
+              </svg>
+              <span>ویرایش پروفایل</span>
+            </a>
+            <form action="/auth/logout" method="POST" class="profile-menu__form">
+              <button type="submit" class="profile-menu__item profile-menu__item--danger" role="menuitem">
+                <svg class="profile-menu__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                  <polyline points="16 17 21 12 16 7" />
+                  <line x1="21" x2="9" y1="12" y2="12" />
+                </svg>
+                <span>خروج از حساب</span>
+              </button>
+            </form>
+          </div>
+        </div>
+      <% } %>
+
+      <%- include('partials/avatar-svg', {
+        avatar: profileUser.avatar,
+        className: 'profile-header__avatar avatar-svg'
+      }) %>
+
+      <h2 class="profile-header__name"><%= profileUser.display_name || profileUser.username %></h2>
+      <p class="profile-header__username" dir="ltr"><span class="profile-header__host">heyraan.com/</span><span class="profile-header__handle"><%= profileUser.username %></span></p>
+    </header>
+
+    <%
+      const toFa = function (n) {
+        return String(n).replace(/\d/g, function (d) { return '۰۱۲۳۴۵۶۷۸۹'[d]; });
+      };
+    %>
+
+    <section class="profile-section">
+      <div class="profile-section__heading">
+        <h3 class="profile-section__title">حال این روزها</h3>
+        <% if (mindPrevious && mindPrevious.length > 0) { %>
+          <button
+            type="button"
+            class="profile-history-btn"
+            data-mind-history-open
+            aria-label="قبلی‌های حال این روزها"
+            aria-haspopup="dialog"
+            aria-controls="mind-history-sheet"
+          >
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.75"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+              <path d="M3 3v5h5" />
+              <path d="M12 7v5l4 2" />
+            </svg>
+          </button>
+        <% } %>
+      </div>
+      <% if (!mindCurrent) { %>
+        <p class="profile-section__empty">یک بیت از <a href="/favorites">گنجینهٔ خود</a> انتخاب کنید.</p>
+      <% } else { %>
+        <a href="/<%= mindCurrent.poetId %>/<%= mindCurrent.bookId %>/<%= mindCurrent.sectionId %>" class="mind-verse">
+          <p class="mind-verse__line"><%= mindCurrent.verses[0] %></p>
+          <p class="mind-verse__line"><%= mindCurrent.verses[1] %></p>
+          <span class="mind-verse__poet"><%= mindCurrent.poetName %></span>
+        </a>
+      <% } %>
+    </section>
+
+    <% if (mindPrevious && mindPrevious.length > 0) { %>
+      <div
+        class="mind-history-sheet"
+        id="mind-history-sheet"
+        hidden
+        data-mind-history-sheet
+      >
+        <div class="mind-history-sheet__backdrop" data-mind-history-close tabindex="-1"></div>
+        <div
+          class="mind-history-sheet__panel"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="mind-history-sheet-title"
+        >
+          <div class="mind-history-sheet__header">
+            <h3 id="mind-history-sheet-title">قبلی‌ها</h3>
+            <button
+              type="button"
+              class="mind-history-sheet__close"
+              data-mind-history-close
+              aria-label="بستن"
+            >×</button>
+          </div>
+          <div class="mind-history-sheet__body">
+            <% mindPrevious.forEach(function(data) { %>
+              <a href="/<%= data.poetId %>/<%= data.bookId %>/<%= data.sectionId %>" class="favorite-card favorite-card--compact mind-history-sheet__card">
+                <div class="favorite-couplet">
+                  <p class="verse verse-first"><%= data.verses[0] %></p>
+                  <p class="verse verse-second"><%= data.verses[1] %></p>
+                </div>
+                <div class="favorite-meta">
+                  <span><%= data.poetName %></span>
+                  <span class="separator">•</span>
+                  <span class="book-title"><%= data.bookTitle %></span>
+                  <% if (data.createdAtFormatted) { %>
+                    <span class="separator">•</span>
+                    <span class="mind-history-sheet__time"><%= data.createdAtFormatted %></span>
+                  <% } %>
+                </div>
+              </a>
+            <% }) %>
+          </div>
+        </div>
+      </div>
+    <% } %>
+
+    <section class="profile-section">
+      <div class="profile-section__heading">
+        <h3 class="profile-section__title">شاعران محبوب</h3>
+      </div>
+      <% if (!topPoets || topPoets.length === 0) { %>
+        <p class="profile-section__empty">هنوز بیتی پسندیده نشده است.</p>
+      <% } else { %>
+        <ol class="profile-poets">
+          <% topPoets.forEach(function(poet, i) { %>
+            <li class="profile-poet<%= i === 0 ? ' profile-poet--top' : '' %>">
+              <span class="profile-poet__lead">
+                <span class="profile-poet__rank" aria-hidden="true"><%= toFa(i + 1) %></span>
+                <span class="profile-poet__dot" aria-hidden="true">·</span>
+                <span class="profile-poet__name"><%= poet.name %></span>
+              </span>
+              <span class="profile-poet__count"><%= toFa(poet.count) %> بیت</span>
+            </li>
+          <% }) %>
+        </ol>
+      <% } %>
+    </section>
+  </main>
+
+  <%- include('partials/footer') %>
+
+  <script src="/client.js"></script>
+  <script>
+    (function () {
+      <% if (isOwner) { %>
+      var menuRoot = document.querySelector('[data-profile-menu]');
+      if (menuRoot) {
+        var menuTrigger = menuRoot.querySelector('[data-profile-menu-trigger]');
+        var menuDropdown = menuRoot.querySelector('[data-profile-menu-dropdown]');
+
+        function setMenuOpen(open) {
+          menuDropdown.hidden = !open;
+          menuTrigger.setAttribute('aria-expanded', open ? 'true' : 'false');
+          menuRoot.classList.toggle('profile-menu--open', open);
+        }
+
+        menuTrigger.addEventListener('click', function (event) {
+          event.stopPropagation();
+          setMenuOpen(menuDropdown.hidden);
+        });
+
+        document.addEventListener('click', function (event) {
+          if (!menuRoot.contains(event.target)) setMenuOpen(false);
+        });
+      }
+      <% } %>
+
+      var sheet = document.querySelector('[data-mind-history-sheet]');
+      var openBtn = document.querySelector('[data-mind-history-open]');
+      if (!sheet || !openBtn) return;
+
+      var closeNodes = sheet.querySelectorAll('[data-mind-history-close]');
+      var lastFocus = null;
+
+      function setSheetOpen(open) {
+        if (open) {
+          lastFocus = document.activeElement;
+          sheet.hidden = false;
+          // Restart enter animation after unhiding.
+          void sheet.offsetWidth;
+          sheet.classList.add('mind-history-sheet--open');
+          document.body.classList.add('mind-history-open');
+          openBtn.setAttribute('aria-expanded', 'true');
+          var closeBtn = sheet.querySelector('.mind-history-sheet__close');
+          if (closeBtn) closeBtn.focus();
+        } else {
+          sheet.classList.remove('mind-history-sheet--open');
+          document.body.classList.remove('mind-history-open');
+          openBtn.setAttribute('aria-expanded', 'false');
+          window.setTimeout(function () {
+            if (!sheet.classList.contains('mind-history-sheet--open')) {
+              sheet.hidden = true;
+            }
+          }, 220);
+          if (lastFocus && typeof lastFocus.focus === 'function') lastFocus.focus();
+        }
+      }
+
+      openBtn.setAttribute('aria-expanded', 'false');
+      openBtn.addEventListener('click', function () {
+        setSheetOpen(true);
+      });
+      closeNodes.forEach(function (node) {
+        node.addEventListener('click', function () {
+          setSheetOpen(false);
+        });
+      });
+      document.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape') {
+          <% if (isOwner) { %>
+          if (menuRoot) setMenuOpen(false);
+          <% } %>
+          if (sheet.classList.contains('mind-history-sheet--open')) setSheetOpen(false);
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

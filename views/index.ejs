@@ -11,15 +11,30 @@
 <body>
   <%- include('partials/header') %>
 
+  <%
+    // One cover color per poet (Persian palette): moulavi = main green.
+    const coverColors = {
+      moulavi: '#2f5d50', // سبز
+      hafez: '#6b2b3a',   // انار
+      saadi: '#2d3f6b',   // لاجورد
+      khayyam: '#8a5a1f', // زعفران
+      saeb: '#4a3a5f',    // ارغوانی
+      attar: '#1f6068'    // فیروزه‌ای تیره
+    };
+  %>
+
   <main>
     <% data.poets.forEach(poet => { %>
-      <section class="poet-section">
-        <h2 class="poet-name"><%= poet.name %></h2>
-        <div class="book-cards">
+      <section class="shelf">
+        <h2 class="shelf__title"><%= poet.name %></h2>
+        <div class="shelf__row">
           <% poet.books.forEach(book => { %>
-            <a class="book-card" href="/<%= poet.id %>/<%= book.id %>">
-              <h3 class="book-card__title"><%= book.title %></h3>
-              <p class="book-card__meta"><%= book.sections.length.toLocaleString('fa-IR') %> بخش</p>
+            <a class="cover" style="--cover: <%= coverColors[poet.id] || '#2f5d50' %>" href="/<%= poet.id %>/<%= book.id %>">
+              <h3 class="cover__title"><%= book.series || book.title %></h3>
+              <div class="cover__sub">
+                <% if (book.volume) { %><span class="cover__volume"><%= book.volume %></span><% } %>
+                <span class="cover__poet"><%= poet.name %></span>
+              </div>
             </a>
           <% }); %>
         </div>
@@ -32,4 +47,3 @@
   <script src="/client.js"></script>
 </body>
 </html>
-
