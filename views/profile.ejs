@@ -8,7 +8,7 @@
   <meta property="og:title" content="<%= profileUser.username %> در حیران">
   <meta property="og:description" content="پروفایل شعرخوانی <%= profileUser.username %>">
   <meta property="og:url" content="https://heyraan.com/<%= profileUser.username %>">
-  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/styles.css?v=2">
 </head>
 <body>
   <%- include('partials/header') %>
@@ -179,7 +179,7 @@
 
   <%- include('partials/footer') %>
 
-  <script src="/client.js"></script>
+  <script src="/client.js?v=2"></script>
   <script>
     (function () {
       <% if (isOwner) { %>
