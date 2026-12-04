@@ -100,17 +100,22 @@ const SESSION_SECRET = process.env.SESSION_SECRET || 'heyrat-dev-secret';
 // Browsers often cap cookies around 400 days; refresh on each active request.
 const SESSION_MAX_AGE_MS = 1000 * 60 * 60 * 24 * 400;
 
+const sessionStore = new SQLiteStore({
+  db: 'sessions.sqlite',
+  dir: path.join(__dirname, 'data'),
+  table: 'sessions'
+});
+sessionStore.on('error', err => {
+  console.error('[auth] session store error', err);
+});
+
 app.use(
   session({
     secret: SESSION_SECRET,
     resave: false,
     saveUninitialized: false,
     rolling: true,
-    store: new SQLiteStore({
-      db: 'sessions.sqlite',
-      dir: path.join(__dirname, 'data'),
-      table: 'sessions'
-    }),
+    store: sessionStore,
     cookie: {
       httpOnly: true,
       sameSite: 'lax',
@@ -169,13 +174,46 @@ function loginAndRedirect(req, res, next, user) {
   const returnTo = req.session?.returnTo;
   req.login(user, { keepSessionInfo: true }, err => {
     if (err) {
+      console.error('[auth] req.login failed', {
+        userId: user?.id,
+        email: user?.email,
+        err: err.message || err
+      });
       next(err);
       return;
     }
+
     if (returnTo && req.session) {
       req.session.returnTo = returnTo;
     }
-    redirectAfterAuth(req, res);
+
+    const nextPath = !user?.username
+      ? '/auth/username'
+      : returnTo || profilePath(user);
+
+    console.log('[auth] login ok', {
+      userId: user?.id,
+      email: user?.email,
+      hasUsername: Boolean(user?.username),
+      sessionID: req.sessionID,
+      secureCookie: isProduction,
+      nextPath
+    });
+
+    // Confirm the session row is writable before redirecting.
+    req.session.save(saveErr => {
+      if (saveErr) {
+        console.error('[auth] session save failed', {
+          userId: user?.id,
+          sessionID: req.sessionID,
+          err: saveErr.message || saveErr
+        });
+        next(saveErr);
+        return;
+      }
+      console.log('[auth] session saved', { sessionID: req.sessionID });
+      redirectAfterAuth(req, res);
+    });
   });
 }
 
@@ -380,6 +418,10 @@ app.post('/auth/login', async (req, res, next) => {
 
       const matches = await verifyPassword(password, resolved.user.password_hash);
       if (!matches) {
+        console.warn('[auth] login password mismatch', {
+          identifier: identifierRaw,
+          userId: resolved.user?.id
+        });
         noteLoginFailure(req);
         renderLogin(res, 401, {
           values,
@@ -392,6 +434,11 @@ app.post('/auth/login', async (req, res, next) => {
       }
 
       clearLoginFailures(req);
+      console.log('[auth] password verified', {
+        mode,
+        userId: resolved.user?.id,
+        email: resolved.user?.email
+      });
       loginAndRedirect(req, res, next, resolved.user);
       return;
     }
@@ -424,6 +471,7 @@ app.post('/auth/login', async (req, res, next) => {
       );
       const created = await get('SELECT * FROM users WHERE id = ?', [insert.lastID]);
       clearLoginFailures(req);
+      console.log('[auth] signup created', { userId: created?.id, email: created?.email });
       loginAndRedirect(req, res, next, created);
       return;
     }
@@ -431,6 +479,11 @@ app.post('/auth/login', async (req, res, next) => {
     // set_password
     const user = resolved.user;
     if (!user || user.password_hash) {
+      console.warn('[auth] set_password rejected', {
+        identifier: resolved.identifier,
+        userId: user?.id,
+        alreadyHasPassword: Boolean(user?.password_hash)
+      });
       renderLogin(res, 409, {
         values: { identifier: resolved.identifier, next: nextPath || '', mode: '' },
         step: '',
@@ -449,6 +502,7 @@ app.post('/auth/login', async (req, res, next) => {
     user.password_hash = passwordHash;
 
     clearLoginFailures(req);
+    console.log('[auth] password set', { userId: user.id, email: user.email });
     loginAndRedirect(req, res, next, user);
   } catch (err) {
     next(err);

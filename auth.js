@@ -240,12 +240,22 @@ function profilePath(user) {
 
 function redirectAfterAuth(req, res) {
   if (!req.user?.username) {
+    console.log('[auth] redirect after auth', {
+      userId: req.user?.id,
+      sessionID: req.sessionID,
+      to: '/auth/username'
+    });
     res.redirect('/auth/username');
     return;
   }
 
   const redirectTo = req.session.returnTo || profilePath(req.user);
   delete req.session.returnTo;
+  console.log('[auth] redirect after auth', {
+    userId: req.user?.id,
+    sessionID: req.sessionID,
+    to: redirectTo
+  });
   res.redirect(redirectTo);
 }
 
@@ -269,6 +279,13 @@ function ensureAuthenticated(req, res, next) {
     }
     return next();
   }
+
+  console.warn('[auth] not authenticated', {
+    path: req.originalUrl,
+    method: req.method,
+    sessionID: req.sessionID,
+    hasCookie: Boolean(req.headers.cookie)
+  });
 
   if (req.originalUrl && req.originalUrl.startsWith('/api/')) {
     res.status(401).json({ error: 'unauthorized' });
