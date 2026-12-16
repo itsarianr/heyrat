@@ -12,13 +12,27 @@
 
   <main class="global-search">
     <div class="global-search__header">
-      <input 
-        type="text" 
-        id="global-search-input" 
-        class="global-search__input" 
-        placeholder="جست‌وجو در شعرها…"
-        autocomplete="off"
-      />
+      <div class="global-search__field" id="global-search-field">
+        <input
+          type="search"
+          id="global-search-input"
+          class="global-search__input"
+          placeholder="جست‌وجو در شعرها…"
+          autocomplete="off"
+          enterkeyhint="search"
+        />
+        <button
+          type="button"
+          class="global-search__clear"
+          id="global-search-clear"
+          hidden
+          aria-label="پاک کردن جست‌وجو"
+        >
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <path d="M18 6 6 18"/><path d="m6 6 12 12"/>
+          </svg>
+        </button>
+      </div>
       <div class="global-search__filters">
         <select id="global-poet-select" class="global-search__select">
           <option value="">همهٔ شاعران</option>
@@ -51,6 +65,8 @@
   <script>
     (function() {
       const searchInput = document.getElementById('global-search-input');
+      const searchField = document.getElementById('global-search-field');
+      const clearBtn = document.getElementById('global-search-clear');
       const poetSelect = document.getElementById('global-poet-select');
       const bookSelect = document.getElementById('global-book-select');
       const resultsContainer = document.getElementById('global-search-results');
@@ -60,12 +76,54 @@
       let hasMore = false;
       let isLoadingMore = false;
       let debounceTimer;
+      let activeController = null;
+      let searchSeq = 0;
       const sentinel = document.getElementById('global-search-sentinel');
 
-      function highlightMatch(text, query) {
-        if (!query) return text;
-        const regex = new RegExp(`(${query.replace(/[.*+?^${}()|[\\]\\]/g, '\\$&')})`, 'gi');
-        return text.replace(regex, '<strong>$1</strong>');
+      function emptyStateHtml(searching) {
+        const cls = searching
+          ? 'global-search__empty global-search__empty--searching'
+          : 'global-search__empty';
+        const dots = searching
+          ? '<span class="global-search__dots" aria-hidden="true"><span>.</span><span>.</span><span>.</span></span>'
+          : '';
+        return `
+          <div class="${cls}"${searching ? ' role="status" aria-live="polite"' : ''}>
+            <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="global-search__empty-icon">
+              <path d="M21 5H3"/>
+              <path d="M10 12H3"/>
+              <path d="M10 19H3"/>
+              <circle cx="17" cy="15" r="3"/>
+              <path d="m21 19-1.9-1.9"/>
+            </svg>
+            <p>هر چیز که در جستن آنی${dots}</p>
+          </div>
+        `;
+      }
+
+      function showEmptyState(searching) {
+        if (searching && resultsContainer.querySelector('.global-search__empty--searching')) {
+          return;
+        }
+        resultsContainer.innerHTML = emptyStateHtml(searching);
+      }
+
+      function escapeHtml(s) {
+        return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      }
+
+      // ranges: [[start, end], ...] offsets into text, computed by the server
+      function highlightMatch(text, ranges) {
+        if (!ranges || !ranges.length) return escapeHtml(text);
+        let out = '';
+        let pos = 0;
+        ranges.forEach(([start, end]) => {
+          if (start < pos) return;
+          out += escapeHtml(text.slice(pos, start));
+          out += '<strong>' + escapeHtml(text.slice(start, end)) + '</strong>';
+          pos = end;
+        });
+        return out + escapeHtml(text.slice(pos));
       }
 
       function renderResults(results) {
@@ -76,8 +134,8 @@
 
         const query = searchInput.value;
         const html = results.map(item => {
-          const versesHtml = item.verses.map(verse => 
-            `<span class="global-search-couplet-line">${highlightMatch(verse, query)}</span>`
+          const versesHtml = item.verses.map((verse, i) => 
+            `<span class="global-search-couplet-line">${highlightMatch(verse, item.highlights && item.highlights[i])}</span>`
           ).join('');
           
           return `
@@ -102,13 +160,22 @@
       }
 
       async function performSearch(query, page = 1) {
+        const seq = ++searchSeq;
+        if (activeController) {
+          activeController.abort();
+        }
+        activeController = new AbortController();
+
         if (page === 1) {
           currentResults = [];
-          resultsContainer.innerHTML = '';
+          hasMore = false;
+          showEmptyState(true);
+          updateLoadingSpinner(false);
+        } else {
+          updateLoadingSpinner(true);
         }
 
         isLoadingMore = true;
-        updateLoadingSpinner(true);
         const poetId = poetSelect.value;
         const bookId = bookSelect.value;
 
@@ -117,8 +184,9 @@
           if (poetId) url += `&poetId=${poetId}`;
           if (bookId) url += `&bookId=${bookId}`;
 
-          const response = await fetch(url);
+          const response = await fetch(url, { signal: activeController.signal });
           const data = await response.json();
+          if (seq !== searchSeq) return;
 
           if (data.results) {
             currentResults = [...currentResults, ...data.results];
@@ -127,13 +195,17 @@
             renderResults(currentResults);
           }
         } catch (error) {
+          if (error && error.name === 'AbortError') return;
+          if (seq !== searchSeq) return;
           console.error('Search error:', error);
           if (page === 1) {
             resultsContainer.innerHTML = '<div class="global-search__error">خطا در جستجو</div>';
           }
         } finally {
-          isLoadingMore = false;
-          updateLoadingSpinner(false);
+          if (seq === searchSeq) {
+            isLoadingMore = false;
+            updateLoadingSpinner(false);
+          }
         }
       }
 
@@ -146,20 +218,19 @@
       }
 
       function handleSearch() {
+        clearTimeout(debounceTimer);
         const query = searchInput.value.trim();
         if (!query) {
-          resultsContainer.innerHTML = `
-            <div class="global-search__empty">
-              <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="global-search__empty-icon">
-                <path d="M21 5H3"/>
-                <path d="M10 12H3"/>
-                <path d="M10 19H3"/>
-                <circle cx="17" cy="15" r="3"/>
-                <path d="m21 19-1.9-1.9"/>
-              </svg>
-              <p>هر چیز که در جستن آنی</p>
-            </div>
-          `;
+          searchSeq++;
+          if (activeController) {
+            activeController.abort();
+            activeController = null;
+          }
+          currentResults = [];
+          hasMore = false;
+          isLoadingMore = false;
+          updateLoadingSpinner(false);
+          showEmptyState(false);
           return;
         }
         currentPage = 1;
@@ -168,6 +239,13 @@
 
       function debounceSearch() {
         clearTimeout(debounceTimer);
+        const query = searchInput.value.trim();
+        if (!query) {
+          handleSearch();
+          return;
+        }
+        showEmptyState(true);
+        updateLoadingSpinner(false);
         debounceTimer = setTimeout(handleSearch, 500);
       }
 
@@ -210,8 +288,27 @@
         }
       }
 
+      function updateClearButton() {
+        const filled = String(searchInput.value || '').length > 0;
+        if (searchField) searchField.classList.toggle('global-search__field--filled', filled);
+        if (clearBtn) clearBtn.hidden = !filled;
+      }
+
       // Event listeners
-      searchInput.addEventListener('input', debounceSearch);
+      searchInput.addEventListener('input', function () {
+        updateClearButton();
+        debounceSearch();
+      });
+
+      if (clearBtn) {
+        clearBtn.addEventListener('click', function (event) {
+          event.preventDefault();
+          searchInput.value = '';
+          updateClearButton();
+          handleSearch();
+          searchInput.focus();
+        });
+      }
       
       poetSelect.addEventListener('change', () => {
         loadBooks(poetSelect.value).then(() => {

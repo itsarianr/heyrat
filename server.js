@@ -6,6 +6,7 @@ const session = require('express-session');
 const SQLiteStore = require('connect-sqlite3')(session);
 const database = require('./db');
 const poems = require('./poems');
+const searchEngine = require('./search');
 const {
   passport,
   ensureAuthenticated,
@@ -1341,7 +1342,7 @@ app.get('/search', (req, res) => {
   res.render('search', { currentPath: '/search' });
 });
 
-app.get('/sitemap.xml', (req, res) => {
+const SITEMAP_XML = (() => {
   // Sitemap should always point to the canonical production domain
   const baseUrl = 'https://heyraan.com';
 
@@ -1371,7 +1372,7 @@ app.get('/sitemap.xml', (req, res) => {
     });
   });
 
-  const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls
     .map(
       url => `  <url>
     <loc>${baseUrl}${url.path}</loc>
@@ -1380,9 +1381,11 @@ app.get('/sitemap.xml', (req, res) => {
   </url>`
     )
     .join('\n')}\n</urlset>\n`;
+})();
 
+app.get('/sitemap.xml', (req, res) => {
   res.header('Content-Type', 'application/xml');
-  res.send(xml);
+  res.send(SITEMAP_XML);
 });
 
 // Search API routes
@@ -1411,69 +1414,14 @@ app.get('/api/search/:poetId/books', (req, res) => {
 
 app.get('/api/search', (req, res) => {
   const query = req.query.q || '';
-  const poetId = req.query.poetId;
-  const bookId = req.query.bookId;
-  const page = parseInt(req.query.page, 10) || 1;
-  const pageSize = 20;
-
-  if (!query.trim()) {
-    return res.json({ results: [], total: 0, page: 1, hasMore: false });
-  }
-
-  const normalizedQuery = poems.normalizePersian(query);
-  if (!normalizedQuery) {
-    return res.json({ results: [], total: 0, page: 1, hasMore: false });
-  }
-
-  const data = poems.data;
-  let poets = data.poets;
-
-  if (poetId) {
-    poets = poets.filter(p => p.id === poetId);
-  }
-
-  const searchItems = [];
-  poets.forEach(poet => {
-    let books = poet.books;
-    if (bookId) {
-      books = books.filter(b => b.id === bookId);
-    }
-
-    books.forEach(book => {
-      book.sections.forEach(section => {
-        section.couplets.forEach((couplet, coupletIndex) => {
-          const matchesVerse = couplet.some(verse =>
-            poems.normalizePersian(verse).includes(normalizedQuery)
-          );
-          if (matchesVerse) {
-            searchItems.push({
-              poetId: poet.id,
-              poetName: poet.name,
-              bookId: book.id,
-              bookTitle: book.title,
-              sectionId: section.id,
-              sectionTitle: section.title,
-              verses: couplet,
-              coupletIndex
-            });
-          }
-        });
-      });
-    });
+  const page = Math.max(parseInt(req.query.page, 10) || 1, 1);
+  const out = searchEngine.search({
+    query,
+    poetId: req.query.poetId,
+    bookId: req.query.bookId,
+    page
   });
-
-  const total = searchItems.length;
-  const startIndex = (page - 1) * pageSize;
-  const paginatedResults = searchItems.slice(startIndex, startIndex + pageSize);
-  const hasMore = startIndex + pageSize < total;
-
-  res.json({
-    results: paginatedResults,
-    total,
-    page,
-    hasMore,
-    query
-  });
+  res.json({ ...out, query });
 });
 
 app.get('/:poetId/:bookId', (req, res) => {

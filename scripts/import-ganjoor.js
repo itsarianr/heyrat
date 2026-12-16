@@ -12,13 +12,14 @@ const CATALOG = [
     folder: '01-moulavi',
     slug: 'moulavi',
     books: [
-      { file: '01-masnavi-daftar1.json', id: 'masnavi-daftar1', title: 'مثنوی معنوی - دفتر اول', cat: '/moulavi/masnavi/daftar1' },
-      { file: '02-masnavi-daftar2.json', id: 'masnavi-daftar2', title: 'مثنوی معنوی - دفتر دوم', cat: '/moulavi/masnavi/daftar2' },
-      { file: '03-masnavi-daftar3.json', id: 'masnavi-daftar3', title: 'مثنوی معنوی - دفتر سوم', cat: '/moulavi/masnavi/daftar3' },
-      { file: '04-masnavi-daftar4.json', id: 'masnavi-daftar4', title: 'مثنوی معنوی - دفتر چهارم', cat: '/moulavi/masnavi/daftar4' },
-      { file: '05-masnavi-daftar5.json', id: 'masnavi-daftar5', title: 'مثنوی معنوی - دفتر پنجم', cat: '/moulavi/masnavi/daftar5' },
-      { file: '06-masnavi-daftar6.json', id: 'masnavi-daftar6', title: 'مثنوی معنوی - دفتر ششم', cat: '/moulavi/masnavi/daftar6' },
-      { file: '07-divan-shams.json', id: 'divan-shams', title: 'غزلیات شمس', cat: '/moulavi/shams/ghazalsh' }
+      { file: '01-masnavi-daftar1.json', id: 'masnavi-daftar1', title: 'مثنوی معنوی - دفتر اول', series: 'مثنوی معنوی', volume: 'دفتر اول', cat: '/moulavi/masnavi/daftar1' },
+      { file: '02-masnavi-daftar2.json', id: 'masnavi-daftar2', title: 'مثنوی معنوی - دفتر دوم', series: 'مثنوی معنوی', volume: 'دفتر دوم', cat: '/moulavi/masnavi/daftar2' },
+      { file: '03-masnavi-daftar3.json', id: 'masnavi-daftar3', title: 'مثنوی معنوی - دفتر سوم', series: 'مثنوی معنوی', volume: 'دفتر سوم', cat: '/moulavi/masnavi/daftar3' },
+      { file: '04-masnavi-daftar4.json', id: 'masnavi-daftar4', title: 'مثنوی معنوی - دفتر چهارم', series: 'مثنوی معنوی', volume: 'دفتر چهارم', cat: '/moulavi/masnavi/daftar4' },
+      { file: '05-masnavi-daftar5.json', id: 'masnavi-daftar5', title: 'مثنوی معنوی - دفتر پنجم', series: 'مثنوی معنوی', volume: 'دفتر پنجم', cat: '/moulavi/masnavi/daftar5' },
+      { file: '06-masnavi-daftar6.json', id: 'masnavi-daftar6', title: 'مثنوی معنوی - دفتر ششم', series: 'مثنوی معنوی', volume: 'دفتر ششم', cat: '/moulavi/masnavi/daftar6' },
+      { file: '07-divan-shams.json', id: 'divan-shams', title: 'دیوان شمس - غزلیات', series: 'دیوان شمس', volume: 'غزلیات', cat: '/moulavi/shams/ghazalsh' },
+      { file: '08-robaee-shams.json', id: 'robaee-shams', title: 'دیوان شمس - رباعیات', series: 'دیوان شمس', volume: 'رباعیات', cat: '/moulavi/shams/robaeesh' }
     ]
   },
   {
@@ -45,7 +46,8 @@ const CATALOG = [
     slug: 'saadi',
     books: [
       { file: '01-ghazal.json', id: 'ghazal', title: 'غزلیات', cat: '/saadi/divan/ghazals' },
-      { file: '02-boostan.json', id: 'boostan', title: 'بوستان', cat: '/saadi/boostan' }
+      { file: '02-boostan.json', id: 'boostan', title: 'بوستان', cat: '/saadi/boostan' },
+      { file: '03-golestan.json', id: 'golestan', title: 'گلستان', cat: '/saadi/golestan' }
     ]
   },
   {
@@ -61,6 +63,90 @@ const CATALOG = [
     books: [
       { file: '01-ghazal.json', id: 'ghazal', title: 'غزلیات', cat: '/attar/divana/ghazal-attar' },
       { file: '02-manteghotteyr.json', id: 'manteghotteyr', title: 'منطق‌الطیر', cat: '/attar/manteghotteyr' }
+    ]
+  },
+  {
+    folder: '07-bidel',
+    slug: 'bidel',
+    books: [
+      { file: '01-ghazal.json', id: 'ghazal', title: 'غزلیات', cat: '/bidel/ghazalbi' }
+    ]
+  },
+  {
+    folder: '08-bahaee',
+    slug: 'bahaee',
+    books: [
+      { file: '01-robaee.json', id: 'robaee', title: 'رباعیات', cat: '/bahaee/divan-baha/robaee-baha' }
+    ]
+  },
+  {
+    folder: '09-ferdousi',
+    slug: 'ferdousi',
+    books: [
+      { file: '01-shahname.json', id: 'shahname', title: 'شاهنامه', cat: '/ferdousi/shahname' }
+    ]
+  },
+  {
+    folder: '10-nezami',
+    slug: 'nezami',
+    books: [
+      { file: '01-makhzanolasrar.json', id: 'makhzanolasrar', title: 'مخزن الاسرار', cat: '/nezami/5ganj/makhzanolasrar' },
+      { file: '02-khosro-shirin.json', id: 'khosro-shirin', title: 'خسرو و شیرین', cat: '/nezami/5ganj/khosro-shirin' },
+      { file: '03-leyli-majnoon.json', id: 'leyli-majnoon', title: 'لیلی و مجنون', cat: '/nezami/5ganj/leyli-majnoon' },
+      { file: '04-7peykar.json', id: '7peykar', title: 'هفت پیکر', cat: '/nezami/5ganj/7peykar' },
+      { file: '05-sharafname.json', id: 'sharafname', title: 'اسکندرنامه - شرف‌نامه', cat: '/nezami/5ganj/sharafname' },
+      { file: '06-kheradname.json', id: 'kheradname', title: 'اسکندرنامه - خردنامه', cat: '/nezami/5ganj/kheradname' }
+    ]
+  },
+  {
+    folder: '11-shahriar',
+    slug: 'shahriar',
+    books: [
+      { file: '01-ghazal.json', id: 'ghazal', title: 'گزیدهٔ غزلیات', cat: '/shahriar/gozidegh' }
+    ]
+  },
+  {
+    folder: '12-iraj',
+    slug: 'iraj',
+    books: [
+      { file: '01-ghaside.json', id: 'ghaside', title: 'قصیده‌ها', cat: '/iraj/ghaside' },
+      { file: '02-ghazal.json', id: 'ghazal', title: 'غزل‌ها', cat: '/iraj/ghazal' },
+      { file: '03-masnavi.json', id: 'masnavi', title: 'مثنوی‌ها', cat: '/iraj/masnavi' },
+      { file: '04-ghete.json', id: 'ghete', title: 'قطعه‌ها', cat: '/iraj/ghete' },
+      { file: '05-robaee.json', id: 'robaee', title: 'رباعی‌ها', cat: '/iraj/robaee' }
+    ]
+  },
+  {
+    folder: '13-babataher',
+    slug: 'babataher',
+    books: [
+      { file: '01-dobeyti.json', id: 'dobeyti', title: 'دوبیتی‌ها', cat: '/babataher/2beytiha' }
+    ]
+  },
+  {
+    folder: '14-roodaki',
+    slug: 'roodaki',
+    books: [
+      { file: '01-ghaside-ghete.json', id: 'ghaside-ghete', title: 'قصاید و قطعات', cat: '/roodaki/baghimande' },
+      { file: '02-robaee.json', id: 'robaee', title: 'رباعیات', cat: '/roodaki/robaeer' },
+      { file: '03-parakande.json', id: 'parakande', title: 'ابیات پراکنده', cat: '/roodaki/parakande' },
+      { file: '04-masnavi.json', id: 'masnavi', title: 'مثنوی‌ها', cat: '/roodaki/masnaviha' }
+    ]
+  },
+  {
+    folder: '15-sanaee',
+    slug: 'sanaee',
+    books: [
+      { file: '01-divan.json', id: 'divan', title: 'دیوان اشعار', cat: '/sanaee/divans' },
+      { file: '02-hadighe.json', id: 'hadighe', title: 'حدیقة الحقیقه', cat: '/sanaee/hadighe' }
+    ]
+  },
+  {
+    folder: '16-obeyd',
+    slug: 'obeyd',
+    books: [
+      { file: '01-divan.json', id: 'divan', title: 'دیوان اشعار', cat: '/obeyd/divan-obeyd' },
+      { file: '02-oshaghname.json', id: 'oshaghname', title: 'عشاق‌نامه', cat: '/obeyd/oshaghname-obeyd' }
     ]
   }
 ];
@@ -151,16 +237,20 @@ function buildBook(poetInfo, bookSpec) {
     sections.push(section);
   }
 
-  return {
-    book: {
-      id: bookSpec.id,
-      title: bookSpec.title,
-      poet: {
-        id: poetInfo.slug,
-        name: poetInfo.name
-      },
-      sections
+  const book = {
+    id: bookSpec.id,
+    title: bookSpec.title,
+    poet: {
+      id: poetInfo.slug,
+      name: poetInfo.name
     },
+    sections
+  };
+  if (bookSpec.series) book.series = bookSpec.series;
+  if (bookSpec.volume) book.volume = bookSpec.volume;
+
+  return {
+    book,
     sourceCount: refs.length,
     skipped
   };
