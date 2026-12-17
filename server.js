@@ -1,6 +1,8 @@
 require('dotenv').config();
 
 const express = require('express');
+const crypto = require('crypto');
+const fs = require('fs');
 const path = require('path');
 const session = require('express-session');
 const SQLiteStore = require('connect-sqlite3')(session);
@@ -89,11 +91,38 @@ if (isProduction && !process.env.BASECAMP_PASSWORD) {
   process.exit(1);
 }
 
+function assetUrl(relPath) {
+  const filePath = path.join(__dirname, 'public', relPath.replace(/^\//, ''));
+  const hash = crypto
+    .createHash('sha256')
+    .update(fs.readFileSync(filePath))
+    .digest('hex')
+    .slice(0, 8);
+  return `${relPath}?v=${hash}`;
+}
+
+app.locals.assets = {
+  styles: assetUrl('/styles.css'),
+  client: assetUrl('/client.js')
+};
+
 app.set('trust proxy', 1);
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'views'));
 
+app.use((req, res, next) => {
+  if (req.method === 'GET' && req.query.v) {
+    res.set('Cache-Control', 'public, max-age=31536000, immutable');
+  }
+  next();
+});
 app.use(express.static(path.join(__dirname, 'public')));
+app.use((req, res, next) => {
+  if (req.method === 'GET' && !req.path.startsWith('/api/')) {
+    res.set('Cache-Control', 'no-cache');
+  }
+  next();
+});
 app.use(express.urlencoded({ extended: true }));
 app.use(express.json());
 
