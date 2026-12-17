@@ -102,10 +102,20 @@
       }
 
       function showEmptyState(searching) {
-        if (searching && resultsContainer.querySelector('.global-search__empty--searching')) {
-          return;
-        }
         resultsContainer.innerHTML = emptyStateHtml(searching);
+      }
+
+      function invalidateSearch() {
+        searchSeq++;
+        if (activeController) {
+          activeController.abort();
+          activeController = null;
+        }
+        currentResults = [];
+        currentPage = 1;
+        hasMore = false;
+        isLoadingMore = false;
+        updateLoadingSpinner(false);
       }
 
       function escapeHtml(s) {
@@ -221,19 +231,10 @@
         clearTimeout(debounceTimer);
         const query = searchInput.value.trim();
         if (!query) {
-          searchSeq++;
-          if (activeController) {
-            activeController.abort();
-            activeController = null;
-          }
-          currentResults = [];
-          hasMore = false;
-          isLoadingMore = false;
-          updateLoadingSpinner(false);
+          invalidateSearch();
           showEmptyState(false);
           return;
         }
-        currentPage = 1;
         performSearch(query, 1);
       }
 
@@ -244,8 +245,9 @@
           handleSearch();
           return;
         }
+        // Drop in-flight results immediately so old hits cannot reappear while waiting.
+        invalidateSearch();
         showEmptyState(true);
-        updateLoadingSpinner(false);
         debounceTimer = setTimeout(handleSearch, 500);
       }
 
