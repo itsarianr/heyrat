@@ -102,6 +102,10 @@
       }
 
       function showEmptyState(searching) {
+        // Keep the searching markup mounted while typing so the animation does not restart.
+        if (searching && resultsContainer.querySelector('.global-search__empty--searching')) {
+          return;
+        }
         resultsContainer.innerHTML = emptyStateHtml(searching);
       }
 
