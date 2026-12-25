@@ -103,7 +103,18 @@ function assetUrl(relPath) {
 
 app.locals.assets = {
   styles: assetUrl('/styles.css'),
-  client: assetUrl('/client.js')
+  client: assetUrl('/client.js'),
+  haalCard: assetUrl('/haal/card.js'),
+  haalComposer: assetUrl('/haal/composer.js'),
+  haalRavi: assetUrl('/Ravi-VF.ttf'),
+  haalNastaliq: assetUrl('/fonts/haal/NotoNastaliq.ttf'),
+  haalAmiri: assetUrl('/fonts/haal/Amiri-Bold.ttf'),
+  haalBg: {
+    noghte: assetUrl('/haal/bg/noghte.jpg'),
+    kashi: assetUrl('/haal/bg/kashi.jpg'),
+    mahtab: assetUrl('/haal/bg/mahtab.jpg'),
+    poster: assetUrl('/haal/bg/poster.jpg')
+  }
 };
 
 app.set('trust proxy', 1);

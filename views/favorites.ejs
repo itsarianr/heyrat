@@ -106,13 +106,13 @@
                   </svg>
                 </button>
                 <div class="treasure-item__menu-dropdown" role="menu" hidden data-treasure-menu-dropdown>
-                  <button type="button" class="treasure-item__menu-item" role="menuitem" data-action="mind">
+                  <button type="button" class="treasure-item__menu-item" role="menuitem" data-action="share">
                     <svg class="treasure-item__menu-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                      <path d="M18 5h4"/>
-                      <path d="M20 3v4"/>
-                      <path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/>
+                      <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/>
+                      <polyline points="16 6 12 2 8 6"/>
+                      <line x1="12" x2="12" y1="2" y2="15"/>
                     </svg>
-                    <span>انتخاب برای «حال»</span>
+                    <span>اشتراک‌گذاری</span>
                   </button>
                   <button type="button" class="treasure-item__menu-item treasure-item__menu-item--danger" role="menuitem" data-action="remove">
                     <svg class="treasure-item__menu-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -138,8 +138,27 @@
     </div>
   </main>
 
+  <%- include('partials/haal-composer') %>
+
   <%- include('partials/footer') %>
 
+  <div id="toast-stack" class="toast-stack"></div>
+
+  <script>
+    window.HAAL_ASSETS = {
+      ravi: <%- JSON.stringify(assets.haalRavi) %>,
+      nastaliq: <%- JSON.stringify(assets.haalNastaliq) %>,
+      amiri: <%- JSON.stringify(assets.haalAmiri) %>,
+      bg: {
+        noghte: <%- JSON.stringify(assets.haalBg.noghte) %>,
+        kashi: <%- JSON.stringify(assets.haalBg.kashi) %>,
+        mahtab: <%- JSON.stringify(assets.haalBg.mahtab) %>,
+        poster: <%- JSON.stringify(assets.haalBg.poster) %>
+      }
+    };
+  </script>
+  <script src="<%= assets.haalCard %>"></script>
+  <script src="<%= assets.haalComposer %>"></script>
   <script src="<%= assets.client %>"></script>
   <script>
     (function () {
@@ -283,13 +302,13 @@
                 '</svg>' +
               '</button>' +
               '<div class="treasure-item__menu-dropdown" role="menu" hidden data-treasure-menu-dropdown>' +
-                '<button type="button" class="treasure-item__menu-item" role="menuitem" data-action="mind">' +
+                '<button type="button" class="treasure-item__menu-item" role="menuitem" data-action="share">' +
                   '<svg class="treasure-item__menu-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
-                    '<path d="M18 5h4"/>' +
-                    '<path d="M20 3v4"/>' +
-                    '<path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/>' +
+                    '<path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/>' +
+                    '<polyline points="16 6 12 2 8 6"/>' +
+                    '<line x1="12" x2="12" y1="2" y2="15"/>' +
                   '</svg>' +
-                  '<span>انتخاب برای «حال»</span>' +
+                  '<span>اشتراک‌گذاری</span>' +
                 '</button>' +
                 '<button type="button" class="treasure-item__menu-item treasure-item__menu-item--danger" role="menuitem" data-action="remove">' +
                   '<svg class="treasure-item__menu-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
@@ -506,11 +525,11 @@
             return;
           }
 
-          var mindBtn = event.target.closest('[data-action="mind"]');
-          if (mindBtn) {
+          var shareBtn = event.target.closest('[data-action="share"]');
+          if (shareBtn) {
             event.preventDefault();
             event.stopPropagation();
-            var item = mindBtn.closest('.treasure-item');
+            var item = shareBtn.closest('.treasure-item');
             closeTreasureMenus();
             var payload = coupletDataFromItem(item);
             if (!payload || Number.isNaN(payload.coupletIndex)) {
@@ -519,8 +538,8 @@
               }
               return;
             }
-            if (window.Favorites && window.Favorites.setMindCouplet) {
-              window.Favorites.setMindCouplet(payload);
+            if (window.HaalComposer && typeof window.HaalComposer.open === 'function') {
+              window.HaalComposer.open(payload, shareBtn);
             }
             return;
           }

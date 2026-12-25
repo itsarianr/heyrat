@@ -596,8 +596,8 @@
           event.stopPropagation();
           shareBtn.blur();
           closeAllMenus();
-          if (window.PoemShare && typeof window.PoemShare.enter === 'function') {
-            window.PoemShare.enter(coupletElement);
+          if (window.HaalComposer && typeof window.HaalComposer.open === 'function') {
+            window.HaalComposer.open(coupletData, trigger);
           }
         });
       }
@@ -1120,8 +1120,16 @@
         poemShareRoot.classList.remove('poem-share--open');
       }
 
+      function setPoemShareStep(step) {
+        if (!menu) return;
+        menu.querySelectorAll('[data-poem-share-step]').forEach(panel => {
+          panel.hidden = panel.dataset.poemShareStep !== step;
+        });
+      }
+
       function openPoemMenu() {
         if (!menu || !trigger) return;
+        setPoemShareStep('choice');
         menu.hidden = false;
         trigger.setAttribute('aria-expanded', 'true');
         poemShareRoot.classList.add('poem-share--open');
@@ -1139,10 +1147,16 @@
         menu.querySelectorAll('[data-action]').forEach(btn => {
           btn.addEventListener('click', async () => {
             const action = btn.dataset.action;
+            if (action === 'poem-whole') {
+              setPoemShareStep('whole');
+              return;
+            }
             closePoemMenu();
             if (action === 'poem-text') {
               const text = formatCoupletsShareText(normalCouplets);
               await shareOrCopyText(text);
+            } else if (action === 'poem-select') {
+              enterSelection(null);
             } else if (action === 'poem-link') {
               await shareOrCopyUrl(window.location.href.split('?')[0], poemTitle || poetName);
             }

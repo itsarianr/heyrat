@@ -46,22 +46,41 @@
             </svg>
           </button>
           <div class="poem-share__menu" role="menu" hidden data-poem-share-menu>
-            <button type="button" class="poem-share__item" role="menuitem" data-action="poem-text">
-              <svg class="poem-share__item-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M14 3v4a1 1 0 0 0 1 1h4"/>
-                <path d="M17 21H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7l5 5v11a2 2 0 0 1-2 2z"/>
-                <line x1="9" x2="15" y1="13" y2="13"/>
-                <line x1="9" x2="15" y1="17" y2="17"/>
-              </svg>
-              <span>متن</span>
-            </button>
-            <button type="button" class="poem-share__item" role="menuitem" data-action="poem-link">
-              <svg class="poem-share__item-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
-                <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
-              </svg>
-              <span>لینک</span>
-            </button>
+            <div data-poem-share-step="choice">
+              <button type="button" class="poem-share__item" role="menuitem" data-action="poem-whole">
+                <svg class="poem-share__item-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M4 6h16"/>
+                  <path d="M4 12h16"/>
+                  <path d="M4 18h10"/>
+                </svg>
+                <span>کل شعر</span>
+              </button>
+              <button type="button" class="poem-share__item" role="menuitem" data-action="poem-select">
+                <svg class="poem-share__item-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M9 11l3 3L22 4"/>
+                  <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
+                </svg>
+                <span>انتخاب ابیات</span>
+              </button>
+            </div>
+            <div data-poem-share-step="whole" hidden>
+              <button type="button" class="poem-share__item" role="menuitem" data-action="poem-text">
+                <svg class="poem-share__item-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M14 3v4a1 1 0 0 0 1 1h4"/>
+                  <path d="M17 21H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7l5 5v11a2 2 0 0 1-2 2z"/>
+                  <line x1="9" x2="15" y1="13" y2="13"/>
+                  <line x1="9" x2="15" y1="17" y2="17"/>
+                </svg>
+                <span>متن</span>
+              </button>
+              <button type="button" class="poem-share__item" role="menuitem" data-action="poem-link">
+                <svg class="poem-share__item-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
+                  <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
+                </svg>
+                <span>لینک</span>
+              </button>
+            </div>
           </div>
         </div>
       </div>
@@ -255,6 +274,8 @@
     </div>
   </section>
 
+  <%- include('partials/haal-composer') %>
+
   <%- include('partials/footer') %>
 
   <div id="toast-stack" class="toast-stack"></div>
@@ -275,6 +296,21 @@
       window.POEM_DATA = null;
     }
   </script>
+  <script>
+    window.HAAL_ASSETS = {
+      ravi: <%- JSON.stringify(assets.haalRavi) %>,
+      nastaliq: <%- JSON.stringify(assets.haalNastaliq) %>,
+      amiri: <%- JSON.stringify(assets.haalAmiri) %>,
+      bg: {
+        noghte: <%- JSON.stringify(assets.haalBg.noghte) %>,
+        kashi: <%- JSON.stringify(assets.haalBg.kashi) %>,
+        mahtab: <%- JSON.stringify(assets.haalBg.mahtab) %>,
+        poster: <%- JSON.stringify(assets.haalBg.poster) %>
+      }
+    };
+  </script>
+  <script src="<%= assets.haalCard %>"></script>
+  <script src="<%= assets.haalComposer %>"></script>
   <script src="<%= assets.client %>"></script>
   <script>
     function handleHighlight() {

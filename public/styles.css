@@ -1749,7 +1749,8 @@ main { min-height: 60vh; }
   left: 0;
   right: auto;
   display: none;
-  min-width: 140px;
+  width: max-content;
+  min-width: 168px;
   padding: 6px;
   border-radius: 12px;
   background: var(--theme-bg);
@@ -1774,7 +1775,9 @@ main { min-height: 60vh; }
   color: var(--theme-text);
   font: inherit;
   font-size: 0.92em;
+  line-height: 1.3;
   text-align: right;
+  white-space: nowrap;
   cursor: pointer;
 }
 
@@ -2503,7 +2506,7 @@ body.post-sheet-open {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  z-index: 1300;
+  z-index: 1400;
   pointer-events: none;
 }
 .toast {
@@ -4684,4 +4687,388 @@ body.camp .auth-input:focus-visible {
   .chart {
     height: 160px;
   }
+}
+
+/* --- Haal card composer --- */
+html.haal-composer-open,
+body.haal-composer-open {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+body.haal-composer-open {
+  position: fixed;
+  left: 0;
+  right: 0;
+  width: 100%;
+}
+
+.haal-composer {
+  position: fixed;
+  inset: 0;
+  z-index: 1300;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.haal-composer[hidden] {
+  display: none;
+}
+
+.haal-composer__backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.45);
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.haal-composer--open .haal-composer__backdrop {
+  opacity: 1;
+}
+
+.haal-composer__panel {
+  position: relative;
+  width: min(520px, 100%);
+  height: min(98%, 820px);
+  max-height: 98%;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 16px calc(14px + env(safe-area-inset-bottom, 0px));
+  border-radius: 22px 22px 0 0;
+  background: var(--theme-bg);
+  color: var(--theme-text);
+  box-shadow: 0 -18px 48px color-mix(in srgb, var(--theme-text) 22%, transparent);
+  overflow: hidden;
+  opacity: 0;
+  transform: translateY(18px);
+  transition: opacity 0.2s ease, transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.haal-composer--open .haal-composer__panel {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .haal-composer__backdrop,
+  .haal-composer__panel {
+    transition: none;
+  }
+}
+
+.haal-composer__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex: none;
+  min-height: 44px;
+  margin: 0;
+  padding: 0 2px;
+  border: 0;
+}
+
+.haal-composer__header h2 {
+  margin: 0;
+  padding-inline: 2px;
+  font-size: 1.15em;
+  line-height: 1.3;
+}
+
+.haal-composer__close {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-size: 1.7em;
+  line-height: 1;
+  cursor: pointer;
+  opacity: 0.7;
+}
+
+.haal-composer__carousel {
+  flex: 1 1 0;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) 36px;
+  align-items: center;
+  gap: 2px;
+}
+
+.haal-composer__track {
+  display: flex;
+  gap: 10px;
+  width: min(100%, calc(var(--haal-card-w, 120px) * 1.1 + 10px));
+  margin-inline: auto;
+  min-width: 0;
+  height: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: 2px;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+
+.haal-composer__track::-webkit-scrollbar {
+  display: none;
+}
+
+.haal-composer__slide {
+  flex: 0 0 var(--haal-card-w, 120px);
+  width: var(--haal-card-w, 120px);
+  height: 100%;
+  scroll-snap-align: start;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.haal-composer__slide canvas,
+.haal-composer__slide img,
+.haal-composer__preview-image {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-width: 100%;
+  max-height: 100%;
+  aspect-ratio: 9 / 16;
+  object-fit: contain;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--theme-text) 6%, transparent);
+}
+
+.haal-composer__slide:last-child {
+  scroll-snap-align: end;
+}
+
+.haal-composer__arrow {
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--theme-text) 8%, transparent);
+  color: inherit;
+  cursor: pointer;
+}
+
+.haal-composer__arrow svg {
+  width: 18px;
+  height: 18px;
+}
+
+.haal-composer__dots {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 2px;
+  flex: none;
+  min-height: 10px;
+  margin-top: -2px;
+}
+
+.haal-composer__dot {
+  width: 8px;
+  height: 8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  position: relative;
+}
+
+.haal-composer__dot::after {
+  content: "";
+  position: absolute;
+  inset: 1px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--theme-text) 28%, transparent);
+}
+
+.haal-composer__dot[aria-pressed="true"]::after {
+  background: var(--accent);
+  inset: 0;
+}
+
+.haal-composer__preview-image,
+#haal-composer-canvas[hidden],
+#haal-composer-image[hidden],
+.haal-composer__save-hint[hidden] {
+  display: none;
+}
+
+.haal-composer__field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: none;
+  padding-top: 6px;
+}
+
+.haal-composer__field-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 2px 0;
+  font-size: 0.92em;
+  line-height: 1.4;
+}
+
+.haal-composer__field-title svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+
+.haal-composer__optional {
+  font-size: 0.78em;
+  font-weight: 400;
+  line-height: 1.3;
+  color: color-mix(in srgb, var(--theme-text) 52%, transparent);
+}
+
+.haal-composer__save-hint {
+  margin: 8px 0 0;
+  font-size: 0.9em;
+  line-height: 1.6;
+  text-align: center;
+}
+
+.haal-composer__moods {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 8px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+
+.haal-composer__moods::-webkit-scrollbar {
+  display: none;
+}
+
+.haal-composer__mood {
+  flex: none;
+  min-height: 40px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1.5px solid color-mix(in srgb, var(--theme-text) 22%, transparent);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 0.9em;
+  line-height: 1.3;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.haal-composer__mood[aria-pressed="true"] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+
+.haal-composer__place {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 16px;
+  border-radius: 12px;
+  border: 1.5px solid color-mix(in srgb, var(--theme-text) 22%, transparent);
+  background: var(--theme-bg);
+  color: inherit;
+  font: inherit;
+  font-size: 1em;
+  line-height: 1.4;
+  direction: rtl;
+  text-align: right;
+}
+
+.haal-composer__place::placeholder {
+  color: color-mix(in srgb, var(--theme-text) 48%, transparent);
+}
+
+.haal-composer__place:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.haal-composer__actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  flex: none;
+  margin: 0;
+  padding-top: 10px;
+}
+
+.haal-composer__btn {
+  min-height: 52px;
+  padding: 10px 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: 12px;
+  border: 1.5px solid var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+  font: inherit;
+  font-size: 0.95em;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.haal-composer__btn span {
+  display: block;
+  line-height: 1;
+  /* Ravi letters sit high in the line box next to the icon. */
+  transform: translateY(0.12em);
+}
+
+.haal-composer__btn svg {
+  display: block;
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+
+.haal-composer__btn--ghost {
+  background: transparent;
+  color: var(--theme-text);
+  border-color: color-mix(in srgb, var(--theme-text) 28%, transparent);
+}
+
+.haal-composer__btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.haal-composer__slide:focus-visible,
+.haal-composer__dot:focus-visible,
+.haal-composer__arrow:focus-visible,
+.haal-composer__mood:focus-visible,
+.haal-composer__btn:focus-visible,
+.haal-composer__close:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }

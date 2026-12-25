@@ -1,0 +1,109 @@
+<section id="haal-composer" class="haal-composer" hidden aria-hidden="true">
+  <div class="haal-composer__backdrop" data-haal-close tabindex="-1"></div>
+  <div
+    class="haal-composer__panel"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="haal-composer-title"
+  >
+    <header class="haal-composer__header">
+      <h2 id="haal-composer-title">اشتراک‌گذاری</h2>
+      <button type="button" class="haal-composer__close" data-haal-close aria-label="بستن">×</button>
+    </header>
+
+    <div class="haal-composer__carousel">
+      <button type="button" class="haal-composer__arrow" data-haal-step="-1" aria-label="سبک قبلی">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="9 18 15 12 9 6"/>
+        </svg>
+      </button>
+      <div class="haal-composer__track" data-haal-track>
+        <button type="button" class="haal-composer__slide" data-haal-style="noghte" aria-label="سه‌نقطه" aria-pressed="true">
+          <canvas width="324" height="576" aria-hidden="true"></canvas>
+        </button>
+        <button type="button" class="haal-composer__slide" data-haal-style="kashi" aria-label="کاشی" aria-pressed="false">
+          <canvas width="324" height="576" aria-hidden="true"></canvas>
+        </button>
+        <button type="button" class="haal-composer__slide" data-haal-style="mahtab" aria-label="مهتاب" aria-pressed="false">
+          <canvas width="324" height="576" aria-hidden="true"></canvas>
+        </button>
+        <button type="button" class="haal-composer__slide" data-haal-style="poster" aria-label="پوستر" aria-pressed="false">
+          <canvas width="324" height="576" aria-hidden="true"></canvas>
+        </button>
+      </div>
+      <button type="button" class="haal-composer__arrow" data-haal-step="1" aria-label="سبک بعدی">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="15 18 9 12 15 6"/>
+        </svg>
+      </button>
+    </div>
+
+    <div class="haal-composer__dots" role="group" aria-label="سبک کارت">
+      <button type="button" class="haal-composer__dot" data-haal-dot="noghte" aria-label="سه‌نقطه" aria-pressed="true"></button>
+      <button type="button" class="haal-composer__dot" data-haal-dot="kashi" aria-label="کاشی" aria-pressed="false"></button>
+      <button type="button" class="haal-composer__dot" data-haal-dot="mahtab" aria-label="مهتاب" aria-pressed="false"></button>
+      <button type="button" class="haal-composer__dot" data-haal-dot="poster" aria-label="پوستر" aria-pressed="false"></button>
+    </div>
+
+    <canvas id="haal-composer-canvas" width="1080" height="1920" hidden></canvas>
+    <img id="haal-composer-image" alt="کارت حال" hidden />
+    <p id="haal-composer-save-hint" class="haal-composer__save-hint" hidden>برای ذخیره، تصویر را نگه دارید.</p>
+
+    <div class="haal-composer__field">
+      <div class="haal-composer__field-title" id="haal-composer-mood-label">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+        </svg>
+        <span>حال</span>
+        <span class="haal-composer__optional">(اختیاری)</span>
+      </div>
+      <div class="haal-composer__moods" role="group" aria-labelledby="haal-composer-mood-label">
+        <button type="button" class="haal-composer__mood" data-haal-mood="دلتنگ" aria-pressed="false">دلتنگ</button>
+        <button type="button" class="haal-composer__mood" data-haal-mood="سرمست" aria-pressed="false">سرمست</button>
+        <button type="button" class="haal-composer__mood" data-haal-mood="حیران" aria-pressed="false">حیران</button>
+        <button type="button" class="haal-composer__mood" data-haal-mood="رها" aria-pressed="false">رها</button>
+        <button type="button" class="haal-composer__mood" data-haal-mood="عاشق" aria-pressed="false">عاشق</button>
+        <button type="button" class="haal-composer__mood" data-haal-mood="آرام" aria-pressed="false">آرام</button>
+      </div>
+    </div>
+
+    <div class="haal-composer__field">
+      <label class="haal-composer__field-title" for="haal-composer-place">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0Z"/>
+          <circle cx="12" cy="10" r="3"/>
+        </svg>
+        <span>مکان</span>
+        <span class="haal-composer__optional">(اختیاری)</span>
+      </label>
+      <input
+        id="haal-composer-place"
+        class="haal-composer__place"
+        type="text"
+        maxlength="30"
+        placeholder="مثلاً کافه‌ای در رشت"
+        autocomplete="off"
+        enterkeyhint="done"
+      />
+    </div>
+
+    <footer class="haal-composer__actions">
+      <button type="button" class="haal-composer__btn" id="haal-composer-share" disabled>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/>
+          <polyline points="16 6 12 2 8 6"/>
+          <line x1="12" x2="12" y1="2" y2="15"/>
+        </svg>
+        <span>اشتراک‌گذاری</span>
+      </button>
+      <button type="button" class="haal-composer__btn haal-composer__btn--ghost" id="haal-composer-download" disabled>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 15V3"/>
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+          <path d="m7 10 5 5 5-5"/>
+        </svg>
+        <span>دانلود</span>
+      </button>
+    </footer>
+  </div>
+</section>
