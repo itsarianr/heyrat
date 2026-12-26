@@ -66,6 +66,7 @@
         </a>
       </h1>
     </div>
+    <div class="header-end">
     <nav class="header-nav">
       <a href="/" class="header-nav__link <%= typeof currentPath !== 'undefined' && currentPath === '/' ? 'header-nav__link--active' : '' %>">
         <svg class="header-nav__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -95,6 +96,36 @@
         <span><%= profileLabel %></span>
       </a>
     </nav>
+    <div class="header-settings" id="header-settings">
+      <button
+        type="button"
+        class="header-settings__btn"
+        id="header-settings-btn"
+        aria-label="تنظیمات"
+        aria-expanded="false"
+        aria-haspopup="true"
+        aria-controls="header-settings-menu"
+      >
+        <svg class="header-settings__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/>
+          <circle cx="12" cy="12" r="3"/>
+        </svg>
+      </button>
+      <div class="header-settings-menu" id="header-settings-menu" aria-hidden="true">
+        <div class="header-settings-menu__backdrop" data-header-settings-close></div>
+        <div class="header-settings-menu__panel" role="menu" aria-label="تنظیمات">
+          <button type="button" class="header-settings-menu__item" role="menuitem" data-action="theme">
+            <svg class="header-settings-menu__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M18.37 2.63 14 7l-1.59-1.59a2 2 0 0 0-2.82 0L8 7l9 9 2.59-2.59a2 2 0 0 0 0-2.82L17 10l4.37-4.37a2.12 2.12 0 1 0-3-3Z"/>
+              <path d="M9 8c-2 3-4 3.5-7 4l8 10c2-1 6-5 6-7"/>
+              <path d="M14.5 17.5 4.5 15"/>
+            </svg>
+            <span class="header-settings-menu__label">پس‌زمینه</span>
+          </button>
+        </div>
+      </div>
+    </div>
+    </div>
   </div>
 </header>
 <% } %>

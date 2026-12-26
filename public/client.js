@@ -8,8 +8,7 @@
   const COLORS = [
     { label: 'روشن', background: '#ffffff', text: '#000000' },
     { label: 'تاریک', background: '#121212', text: '#e6e6e6' },
-    { label: 'کاغذی', background: '#f7f3e9', text: '#2b2118' },
-    { label: 'زیتونی', background: '#eff7eb', text: '#3a3a2a' }
+    { label: 'کاغذی', background: '#f7f3e9', text: '#2b2118' }
   ];
 
   const THEME_KEY = 'heyrat_theme';
@@ -21,7 +20,8 @@
       const stored = localStorage.getItem(THEME_KEY);
       if (!stored) return COLORS[0];
       const parsed = JSON.parse(stored);
-      return parsed && parsed.background ? parsed : COLORS[0];
+      const match = parsed && COLORS.find(color => color.background === parsed.background);
+      return match || COLORS[0];
     } catch (err) {
       return COLORS[0];
     }
@@ -85,8 +85,31 @@
     const currentTheme = getStoredTheme();
     optionsContainer.innerHTML = buildColorOptions(colors, currentTheme);
 
+    function clearHeaderPickerPlacement() {
+      picker.classList.remove('color-picker--header');
+      picker.style.top = '';
+      picker.style.left = '';
+      picker.style.right = '';
+      picker.style.bottom = '';
+    }
+
+    function placeHeaderPicker() {
+      const btn = document.getElementById('header-settings-btn');
+      if (!btn) return;
+      const rect = btn.getBoundingClientRect();
+      const pickerWidth = picker.offsetWidth || 200;
+      let left = rect.left;
+      left = Math.min(left, window.innerWidth - pickerWidth - 12);
+      left = Math.max(12, left);
+      picker.style.top = Math.round(rect.bottom + 8) + 'px';
+      picker.style.left = Math.round(left) + 'px';
+      picker.style.right = 'auto';
+      picker.style.bottom = 'auto';
+    }
+
     function closePicker() {
       if (!pickerOpen) return;
+      const fromHeader = picker.classList.contains('color-picker--header');
       pickerOpen = false;
       picker.classList.remove('color-picker--open');
       picker.setAttribute('aria-hidden', 'true');
@@ -94,21 +117,33 @@
       closeTimer = setTimeout(() => {
         if (pickerOpen) return;
         picker.hidden = true;
-        if (window.PoemFab) {
+        clearHeaderPickerPlacement();
+        if (!fromHeader && window.PoemFab) {
           window.PoemFab.show();
         }
       }, 200);
     }
 
-    function openPicker() {
+    function openPicker(origin) {
+      const fromHeader = origin === 'header';
       clearTimeout(closeTimer);
       picker.hidden = false;
       picker.setAttribute('aria-hidden', 'false');
-      if (window.PoemFab) {
-        window.PoemFab.hide();
+      picker.classList.toggle('color-picker--header', fromHeader);
+      if (fromHeader) {
+        placeHeaderPicker();
+      } else {
+        picker.style.top = '';
+        picker.style.left = '';
+        picker.style.right = '';
+        picker.style.bottom = '';
+        if (window.PoemFab) {
+          window.PoemFab.hide();
+        }
       }
       // Force a frame so the enter transition runs.
       void picker.offsetWidth;
+      if (fromHeader) placeHeaderPicker();
       picker.classList.add('color-picker--open');
       pickerOpen = true;
     }
@@ -143,11 +178,80 @@
       if (e.key === 'Escape' && pickerOpen) closePicker();
     });
 
+    window.addEventListener('resize', () => {
+      if (pickerOpen && picker.classList.contains('color-picker--header')) {
+        placeHeaderPicker();
+      }
+    });
+
     window.ColorPicker = {
       open: openPicker,
       close: closePicker,
       toggle: togglePicker
     };
+  }
+
+  function initHeaderSettingsMenu() {
+    const btn = document.getElementById('header-settings-btn');
+    const menu = document.getElementById('header-settings-menu');
+    if (!btn || !menu) return;
+
+    const backdrop = menu.querySelector('.header-settings-menu__backdrop');
+    const themeItem = menu.querySelector('[data-action="theme"]');
+    let isOpen = false;
+
+    function openMenu() {
+      if (window.ColorPicker) window.ColorPicker.close();
+      isOpen = true;
+      menu.classList.add('header-settings-menu--open');
+      btn.setAttribute('aria-expanded', 'true');
+      menu.setAttribute('aria-hidden', 'false');
+    }
+
+    function closeMenu() {
+      if (!isOpen) return;
+      isOpen = false;
+      menu.classList.remove('header-settings-menu--open');
+      btn.setAttribute('aria-expanded', 'false');
+      menu.setAttribute('aria-hidden', 'true');
+    }
+
+    function toggleMenu() {
+      if (isOpen) closeMenu();
+      else openMenu();
+    }
+
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      btn.blur();
+      toggleMenu();
+    });
+
+    if (backdrop) {
+      backdrop.addEventListener('click', closeMenu);
+    }
+
+    if (themeItem) {
+      themeItem.addEventListener('click', (e) => {
+        e.stopPropagation();
+        closeMenu();
+        setTimeout(() => {
+          if (window.ColorPicker) {
+            window.ColorPicker.open('header');
+          }
+        }, 100);
+      });
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && isOpen) closeMenu();
+    });
+
+    document.addEventListener('click', (e) => {
+      if (isOpen && !menu.contains(e.target) && !btn.contains(e.target)) {
+        closeMenu();
+      }
+    });
   }
 
   const TOAST_AUTO_HIDE = 6500;
@@ -784,28 +888,179 @@
       .join('\n\n');
   }
 
+  function initPoemTitleToggle() {
+    const root = document.querySelector('[data-poem-title]');
+    const flow = root && root.querySelector('.poem-title__flow');
+    const title = document.getElementById('poem-title-text');
+    const toggle = root && root.querySelector('[data-poem-title-toggle]');
+    const toggleLabel = toggle && toggle.querySelector('[data-poem-title-toggle-label]');
+    if (!root || !flow || !title || !toggle || !toggleLabel) return;
+
+    const fullTitle = title.textContent;
+    let expanded = false;
+    let measuring = false;
+
+    function lineHeight() {
+      return parseFloat(getComputedStyle(title).lineHeight) || 0;
+    }
+
+    function twoLineLimit() {
+      return Math.ceil(lineHeight() * 2) + 1;
+    }
+
+    function titleFits() {
+      return flow.scrollHeight <= twoLineLimit();
+    }
+
+    function placeToggle() {
+      flow.appendChild(toggle);
+    }
+
+    function firstLineBreak(text) {
+      title.textContent = text;
+      const node = title.firstChild;
+      if (!node || node.nodeType !== Node.TEXT_NODE || !text) return text.length;
+      const range = document.createRange();
+      range.setStart(node, 0);
+      range.setEnd(node, 1);
+      const firstRect = range.getClientRects()[0];
+      if (!firstRect) return text.length;
+      const startTop = firstRect.top;
+      let low = 1;
+      let high = text.length;
+      let best = 1;
+      while (low <= high) {
+        const mid = (low + high) >> 1;
+        range.setStart(node, 0);
+        range.setEnd(node, mid);
+        const rects = range.getClientRects();
+        const last = rects[rects.length - 1];
+        if (last && last.top <= startTop + 4) {
+          best = mid;
+          low = mid + 1;
+        } else {
+          high = mid - 1;
+        }
+      }
+      return best;
+    }
+
+    function setClampedText(line1, line2) {
+      title.replaceChildren(
+        document.createTextNode(line1),
+        document.createElement('br'),
+        document.createTextNode(line2)
+      );
+    }
+
+    function clippedRest(rest, count) {
+      let slice = rest.slice(0, count).replace(/\s+$/u, '');
+      if (count < rest.length) {
+        const lastSpace = slice.lastIndexOf(' ');
+        if (lastSpace > 0) slice = slice.slice(0, lastSpace);
+      }
+      return slice + '…';
+    }
+
+    function clampedLineFits() {
+      const flowBox = flow.getBoundingClientRect();
+      const toggleBox = toggle.getBoundingClientRect();
+      const line = lineHeight();
+      return titleFits() && toggleBox.top >= flowBox.top + line - 2 && toggleBox.bottom <= flowBox.bottom + 2;
+    }
+
+    function fitClampedTitle() {
+      const breakAt = firstLineBreak(fullTitle);
+      const line1 = fullTitle.slice(0, breakAt);
+      const rest = fullTitle.slice(breakAt).replace(/^\s+/u, '');
+      let low = 1;
+      let high = Math.max(rest.length, 1);
+      let best = clippedRest(rest, 1);
+      while (low <= high) {
+        const mid = (low + high) >> 1;
+        const candidate = clippedRest(rest, mid);
+        setClampedText(line1, candidate);
+        if (clampedLineFits()) {
+          best = candidate;
+          low = mid + 1;
+        } else {
+          high = mid - 1;
+        }
+      }
+      setClampedText(line1, best);
+    }
+
+    function titleOverflows() {
+      toggle.hidden = true;
+      placeToggle();
+      title.textContent = fullTitle;
+      root.classList.remove('poem-title--clamped', 'poem-title--expanded');
+      return flow.scrollHeight > twoLineLimit();
+    }
+
+    function syncTitleToggle() {
+      if (measuring) return;
+      measuring = true;
+      try {
+        const overflows = titleOverflows();
+        if (!overflows) {
+          expanded = false;
+          root.classList.remove('poem-title--clamped', 'poem-title--expanded');
+          toggle.hidden = true;
+          toggle.setAttribute('aria-expanded', 'false');
+          toggle.setAttribute('aria-label', 'نمایش عنوان کامل');
+          toggleLabel.textContent = 'بیشتر';
+          title.textContent = fullTitle;
+          placeToggle();
+          return;
+        }
+        toggle.hidden = false;
+        root.classList.toggle('poem-title--expanded', expanded);
+        root.classList.toggle('poem-title--clamped', !expanded);
+        toggle.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+        toggle.setAttribute('aria-label', expanded ? 'بستن عنوان' : 'نمایش عنوان کامل');
+        toggleLabel.textContent = expanded ? 'کمتر' : 'بیشتر';
+        placeToggle();
+        if (expanded) title.textContent = fullTitle;
+        else fitClampedTitle();
+      } finally {
+        measuring = false;
+      }
+    }
+
+    toggle.addEventListener('click', () => {
+      expanded = !expanded;
+      syncTitleToggle();
+    });
+
+    syncTitleToggle();
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(syncTitleToggle).catch(() => {});
+    }
+    if (window.ResizeObserver) {
+      const observer = new ResizeObserver(() => syncTitleToggle());
+      observer.observe(root);
+    } else {
+      window.addEventListener('resize', syncTitleToggle);
+    }
+  }
+
   function initPoemShare() {
     const poemEl = document.querySelector('.poem');
     const bar = document.getElementById('share-selection-bar');
     const countEl = document.getElementById('share-selection-count');
-    const imageSheet = document.getElementById('share-image-sheet');
-    const previewImg = document.getElementById('share-image-preview');
-    const downloadBtn = document.getElementById('share-image-download');
-    const shareImageBtn = document.getElementById('share-image-share');
+    const imageHint = document.getElementById('share-image-hint');
     const fab = document.getElementById('poem-fab');
     const poemShareRoot = document.querySelector('[data-poem-share]');
 
     if (!poemEl || !bar) return;
 
     const poetName = poemEl.dataset.poetName?.trim() || '';
-    const poemTitle = poemEl.dataset.poemTitle?.trim() || '';
     const normalCouplets = Array.from(document.querySelectorAll('#normal-couplets .couplet'));
     const formatButtons = Array.from(bar.querySelectorAll('[data-share-format]'));
     const closeBarBtn = bar.querySelector('[data-share-bar-close]');
 
     let selecting = false;
-    let previewCanvas = null;
-    let previewObjectUrl = null;
 
     function getSelectableCouplets() {
       return Array.from(document.querySelectorAll('#normal-couplets .couplet'));
@@ -829,8 +1084,13 @@
         countEl.innerHTML = `اشتراک‌گذاری <strong>${toFaDigits(count)} بیت</strong> به صورت:`;
       }
       formatButtons.forEach(btn => {
+        if (btn.dataset.shareFormat === 'image') {
+          btn.disabled = count === 0 || count > 2;
+          return;
+        }
         btn.disabled = count === 0;
       });
+      if (imageHint) imageHint.hidden = count <= 2;
     }
 
     function enterSelection(preselectCouplet) {
@@ -870,156 +1130,12 @@
       document.body.classList.remove('selecting-mode');
       bar.classList.remove('share-bar--open');
       bar.setAttribute('aria-hidden', 'true');
-      setImageButtonLoading(false);
-
       getSelectableCouplets().forEach(couplet => {
         setCoupletSelected(couplet, false);
       });
 
       if (fab && window.innerWidth <= 680) {
         fab.style.display = 'flex';
-      }
-    }
-
-    function clearPreview() {
-      previewCanvas = null;
-      if (previewObjectUrl) {
-        URL.revokeObjectURL(previewObjectUrl);
-        previewObjectUrl = null;
-      }
-      if (previewImg) {
-        previewImg.removeAttribute('src');
-      }
-    }
-
-    function waitForNextPaint() {
-      return new Promise(resolve => {
-        requestAnimationFrame(() => {
-          requestAnimationFrame(resolve);
-        });
-      });
-    }
-
-    function setImageButtonLoading(isLoading) {
-      const imageBtn = bar.querySelector('[data-share-format="image"]');
-      if (!imageBtn) return;
-      imageBtn.classList.toggle('share-bar__btn--loading', isLoading);
-      imageBtn.setAttribute('aria-busy', isLoading ? 'true' : 'false');
-      const noneSelected = getSelectedCouplets().length === 0;
-      imageBtn.disabled = isLoading || noneSelected;
-    }
-
-    function closeImageSheet() {
-      if (!imageSheet) return;
-      imageSheet.classList.remove('share-image-sheet--open');
-      imageSheet.setAttribute('aria-hidden', 'true');
-      document.body.classList.remove('share-image-open');
-      clearPreview();
-    }
-
-    function openImageSheet(canvas) {
-      if (!imageSheet || !previewImg) return Promise.resolve();
-      clearPreview();
-      previewCanvas = canvas;
-      return new Promise(resolve => {
-        canvas.toBlob(blob => {
-          if (!blob) {
-            resolve();
-            return;
-          }
-          previewObjectUrl = URL.createObjectURL(blob);
-          previewImg.src = previewObjectUrl;
-          // Force a frame so the enter transition runs.
-          imageSheet.classList.remove('share-image-sheet--open');
-          void imageSheet.offsetWidth;
-          imageSheet.classList.add('share-image-sheet--open');
-          imageSheet.setAttribute('aria-hidden', 'false');
-          document.body.classList.add('share-image-open');
-          resolve();
-        }, 'image/png');
-      });
-    }
-
-    async function downloadCanvas(canvas, filename) {
-      const link = document.createElement('a');
-      link.download = filename;
-      link.href = canvas.toDataURL('image/png');
-      link.click();
-    }
-
-    async function shareCanvas(canvas, filename) {
-      if (!navigator.share) {
-        await downloadCanvas(canvas, filename);
-        showToast({ message: 'تصویر دانلود شد' });
-        return;
-      }
-
-      const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
-      if (!blob) {
-        await downloadCanvas(canvas, filename);
-        return;
-      }
-
-      const file = new File([blob], filename, { type: 'image/png' });
-      const shareData = { files: [file] };
-
-      try {
-        if (!navigator.canShare || navigator.canShare(shareData)) {
-          await navigator.share(shareData);
-          return;
-        }
-      } catch (err) {
-        if (err && err.name === 'AbortError') return;
-      }
-
-      await downloadCanvas(canvas, filename);
-      showToast({ message: 'تصویر دانلود شد' });
-    }
-
-    async function buildScreenshotCanvas(selectedElements) {
-      const theme = getStoredTheme();
-      const container = document.createElement('div');
-      container.className = 'screenshot-container';
-      container.style.backgroundColor = theme.background;
-      container.style.color = theme.text;
-      container.style.setProperty('--theme-bg', theme.background);
-      container.style.setProperty('--theme-text', theme.text);
-
-      selectedElements.forEach(orig => {
-        const clone = orig.cloneNode(true);
-        clone.classList.remove('is-selected');
-        clone.querySelectorAll('.couplet-menu, .couplet-check, .favorite-btn').forEach(el => el.remove());
-        clone.style.color = theme.text;
-        clone.querySelectorAll('*').forEach(el => {
-          if (!el.style.color) el.style.color = theme.text;
-        });
-        container.appendChild(clone);
-      });
-
-      const footer = document.createElement('div');
-      footer.className = 'screenshot-footer';
-      footer.innerHTML = `
-        <p class="poet-name">${poetName}</p>
-        <p class="site-info">heyraan.com</p>
-      `;
-      container.appendChild(footer);
-      document.body.appendChild(container);
-
-      try {
-        if (typeof html2canvas !== 'function') {
-          throw new Error('html2canvas missing');
-        }
-        // Keep canvas within common browser size limits for long selections.
-        const estimatedHeight = container.scrollHeight || selectedElements.length * 160;
-        const scale = estimatedHeight * 2 > 14000 ? 1 : 2;
-        return await html2canvas(container, {
-          scale,
-          backgroundColor: theme.background,
-          useCORS: true,
-          logging: false
-        });
-      } finally {
-        container.remove();
       }
     }
 
@@ -1031,21 +1147,19 @@
       exitSelection();
     }
 
-    async function handleImageShare() {
+    function handleImageShare(trigger) {
       const selected = getSelectedCouplets();
-      if (!selected.length) return;
-      setImageButtonLoading(true);
-      // Let the loading UI paint before html2canvas blocks the main thread.
-      await waitForNextPaint();
-      try {
-        const canvas = await buildScreenshotCanvas(selected);
-        await openImageSheet(canvas);
-      } catch (err) {
-        console.error('html2canvas error', err);
-        showToast({ message: 'مشکلی در ساخت تصویر پیش آمد.' });
-      } finally {
-        setImageButtonLoading(false);
-      }
+      if (!selected.length || selected.length > 2) return;
+      if (!window.HaalComposer || typeof window.HaalComposer.open !== 'function') return;
+      const verses = selected.flatMap(couplet =>
+        Array.from(couplet.querySelectorAll('.verse'))
+          .map(verse => verse.textContent.trim())
+          .filter(Boolean)
+      );
+      window.HaalComposer.open({
+        poetName,
+        verses
+      }, trigger);
     }
 
     getSelectableCouplets().forEach(couplet => {
@@ -1067,7 +1181,7 @@
         if (format === 'text') {
           await handleTextShare();
         } else if (format === 'image') {
-          await handleImageShare();
+          handleImageShare(btn);
         }
       });
     });
@@ -1076,36 +1190,9 @@
       closeBarBtn.addEventListener('click', exitSelection);
     }
 
-    if (imageSheet) {
-      imageSheet.querySelectorAll('[data-share-image-close]').forEach(el => {
-        el.addEventListener('click', closeImageSheet);
-      });
-    }
-
-    if (downloadBtn) {
-      downloadBtn.addEventListener('click', async () => {
-        if (!previewCanvas) return;
-        await downloadCanvas(previewCanvas, 'poem.png');
-        closeImageSheet();
-        exitSelection();
-      });
-    }
-
-    if (shareImageBtn) {
-      shareImageBtn.addEventListener('click', async () => {
-        if (!previewCanvas) return;
-        await shareCanvas(previewCanvas, 'poem.png');
-        closeImageSheet();
-        exitSelection();
-      });
-    }
-
     document.addEventListener('keydown', event => {
       if (event.key !== 'Escape') return;
-      if (imageSheet && imageSheet.classList.contains('share-image-sheet--open')) {
-        closeImageSheet();
-        return;
-      }
+      if (document.body.classList.contains('haal-composer-open')) return;
       if (selecting) exitSelection();
     });
 
@@ -1158,7 +1245,7 @@
             } else if (action === 'poem-select') {
               enterSelection(null);
             } else if (action === 'poem-link') {
-              await shareOrCopyUrl(window.location.href.split('?')[0], poemTitle || poetName);
+              await shareOrCopyUrl(window.location.href.split('?')[0], document.title);
             }
           });
         });
@@ -1967,9 +2054,11 @@
   onReady(async () => {
     initTheme();
     initColorPicker();
+    initHeaderSettingsMenu();
     initAuthLoginForm();
     await importLocalFavoritesIfNeeded();
     await initCoupletMenus();
+    initPoemTitleToggle();
     initPoemShare();
     initFeedInteractions();
     initPoemFabMenu();

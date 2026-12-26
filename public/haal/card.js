@@ -9,10 +9,11 @@
     { id: 'noghte', name: 'سه‌نقطه' },
     { id: 'kashi', name: 'کاشی' },
     { id: 'mahtab', name: 'مهتاب' },
+    { id: 'sayeh', name: 'سایه' },
     { id: 'poster', name: 'پوستر' }
   ];
 
-  const MOODS = ['دلتنگ', 'سرمست', 'حیران', 'رها', 'عاشق', 'آرام'];
+  const MOODS = ['دلتنگ', 'خسته', 'بی‌قرار', 'سرحال', 'حیران', 'آشفته', 'کلافه', 'بی‌حوصله', 'دل‌خوش', 'سرگردان', 'دل‌گیر', 'بی‌خیال'];
 
   const LOOK = {
     kashi: {
@@ -32,11 +33,14 @@
       poetColor: '#f2bd4b',
       poetGap: 32,
       poem: { mode: 'centerBox', top: 640, height: 520 },
+      multiTop: 568,
       metaBottom: 1460,
       metaColor: '#fffaf0',
       timeWeight: 500,
       chipBg: 'rgba(31,167,163,.24)',
-      chipFg: '#d5f7f3'
+      chipFg: '#d5f7f3',
+      urlX: 160,
+      urlBottom: 1512
     },
     mahtab: {
       align: 'center',
@@ -55,11 +59,15 @@
       poetColor: '#ffd9b8',
       poetGap: 24,
       poem: { mode: 'bottom', bottom: 1130 },
+      multiTop: 608,
+      multiBottom: 1168,
       metaBottom: 1720,
       metaColor: '#fff3df',
       timeWeight: 500,
       chipBg: 'rgba(255,243,223,.14)',
-      chipFg: '#fff3df'
+      chipFg: '#fff3df',
+      urlX: 64,
+      urlBottom: 1864
     },
     poster: {
       align: 'right',
@@ -79,11 +87,14 @@
       poetColor: '#14357f',
       poetGap: 36,
       poem: { mode: 'top', top: 620 },
+      multiTop: 560,
       metaBottom: 1600,
       metaColor: '#5e0a24',
       timeWeight: 600,
       chipBg: '#5e0a24',
-      chipFg: '#ffd66b'
+      chipFg: '#ffd66b',
+      urlX: 64,
+      urlBottom: 1864
     },
     noghte: {
       align: 'right',
@@ -102,11 +113,40 @@
       poetColor: '#f7d44c',
       poetGap: 28,
       poem: { mode: 'top', top: 890 },
+      multiTop: 832,
       metaBottom: 1600,
       metaColor: '#fff',
       timeWeight: 500,
       chipBg: 'rgba(255,255,255,.13)',
-      chipFg: '#fff'
+      chipFg: '#fff',
+      urlX: 64,
+      urlBottom: 1864
+    },
+    sayeh: {
+      align: 'right',
+      x: 990,
+      contentWidth: 900,
+      verseFamily: 'HaalRavi',
+      verseWeight: 700,
+      maxSize: 82,
+      maxWidth: 900,
+      lineHeight: 1.85,
+      verse1: '#ececee',
+      verse2: '#a4a4aa',
+      poetFamily: 'HaalRavi',
+      poetWeight: 500,
+      poetSize: 44,
+      poetColor: '#6f6f76',
+      poetGap: 28,
+      poem: { mode: 'centerBox', top: 970, height: 450 },
+      multiTop: 760,
+      metaBottom: 1700,
+      metaColor: '#77777e',
+      timeWeight: 500,
+      chipBg: 'rgba(255,255,255,.06)',
+      chipFg: '#b9b9be',
+      urlX: 64,
+      urlBottom: 1864
     }
   };
 
@@ -116,6 +156,8 @@
     '600 34px HaalRavi',
     '600 46px HaalRavi',
     '700 42px HaalRavi',
+    '700 82px HaalRavi',
+    '500 44px HaalRavi',
     '800 84px HaalRavi',
     '900 58px HaalRavi',
     '900 110px HaalRavi',
@@ -204,10 +246,11 @@
   }
 
   function verseList(verses) {
-    const first = verses && verses[0] ? String(verses[0]) : '';
-    const second = verses && verses[1] ? String(verses[1]) : '';
-    if (!first) return [];
-    return second ? [first, second] : [first];
+    if (!Array.isArray(verses)) return [];
+    return verses
+      .map(verse => String(verse || '').trim())
+      .filter(Boolean)
+      .slice(0, 4);
   }
 
   function shortenPlace(ctx, place, maxTextWidth) {
@@ -279,17 +322,33 @@
     ctx.fillText(text, x, baselineFor(lineTop, lineHeight, box));
   }
 
+  function poemFloor(look) {
+    const chipsH = 73.8;
+    const chipsGap = 18;
+    const timeH = 51.2;
+    const urlH = 55.2;
+    const metaH = chipsH + chipsGap + timeH + 40 + urlH;
+    return look.metaBottom - metaH - 36;
+  }
+
   function drawPoem(ctx, look, verses, poetName) {
     const lines = verseList(verses);
+    const multi = lines.length > 2;
     ctx.direction = 'rtl';
     ctx.textBaseline = 'alphabetic';
 
-    const sizes = [];
-    if (look.fill) {
-      lines.forEach(line => {
-        sizes.push(fitSize(ctx, line, look.verseFamily, look.verseWeight, look.maxSize, look.maxWidth));
-      });
-    } else {
+    const maxSize = multi ? Math.min(look.maxSize, look.fill ? 80 : 66) : look.maxSize;
+    const nastaliq = look.verseFamily === 'HaalNastaliq';
+    const lineRatio = multi ? (nastaliq ? 1.94 : Math.min(look.lineHeight, 1.62)) : look.lineHeight;
+    const coupletGap = multi ? (nastaliq ? 42 : 30) : 0;
+    const poetGap = multi ? Math.round(look.poetGap * 0.7) : look.poetGap;
+    const maxWidth = multi ? Math.min(look.contentWidth, look.maxWidth + 20) : look.maxWidth;
+    const minSize = nastaliq ? 32 : 36;
+
+    function measureSizes(sizeCap) {
+      if (look.fill) {
+        return lines.map(line => fitSize(ctx, line, look.verseFamily, look.verseWeight, sizeCap, maxWidth));
+      }
       let longest = '';
       let longestWidth = 0;
       lines.forEach(line => {
@@ -301,32 +360,54 @@
         }
       });
       const size = lines.length
-        ? fitSize(ctx, longest, look.verseFamily, look.verseWeight, look.maxSize, look.maxWidth)
-        : look.maxSize;
-      lines.forEach(() => sizes.push(size));
+        ? fitSize(ctx, longest, look.verseFamily, look.verseWeight, sizeCap, maxWidth)
+        : sizeCap;
+      return lines.map(() => size);
     }
 
-    const verseHeights = sizes.map(size => size * look.lineHeight);
+    function blockHeight(sizes) {
+      let height = 0;
+      sizes.forEach((size, i) => {
+        height += size * lineRatio;
+        if (multi && i === 1) height += coupletGap;
+      });
+      return height + (lines.length ? poetGap : 0) + look.poetSize * 1.6;
+    }
+
+    let sizeCap = maxSize;
+    let sizes = measureSizes(sizeCap);
+    const floor = poemFloor(look);
+    const ceiling = multi ? (look.multiTop || 560) : 0;
+    const bandBottom = multi && look.poem.mode === 'bottom' ? (look.multiBottom || look.poem.bottom) : floor;
+    while (multi && blockHeight(sizes) > bandBottom - ceiling && sizeCap > minSize) {
+      sizeCap -= 1;
+      sizes = measureSizes(sizeCap);
+    }
+
+    const verseHeights = sizes.map(size => size * lineRatio);
     const poetHeight = look.poetSize * 1.6;
-    const poemHeight =
-      verseHeights.reduce((sum, h) => sum + h, 0) +
-      (lines.length ? look.poetGap : 0) +
-      poetHeight;
+    const poemHeight = blockHeight(sizes);
 
     let top;
-    if (look.poem.mode === 'top') top = look.poem.top;
-    else if (look.poem.mode === 'bottom') top = look.poem.bottom - poemHeight;
-    else top = look.poem.top + (look.poem.height - poemHeight) / 2;
+    if (!multi && look.poem.mode === 'top') top = look.poem.top;
+    else if (!multi && look.poem.mode === 'bottom') top = look.poem.bottom - poemHeight;
+    else if (!multi) top = look.poem.top + (look.poem.height - poemHeight) / 2;
+    else if (look.poem.mode === 'bottom') top = (look.multiBottom || look.poem.bottom) - poemHeight;
+    else top = ceiling + Math.max(0, (floor - ceiling - poemHeight) / 2);
+
+    if (multi && look.poem.mode === 'bottom' && top < ceiling) top = ceiling;
+    if (multi && top + poemHeight > floor) top = Math.max(ceiling || 180, floor - poemHeight);
 
     let y = top;
     lines.forEach((line, i) => {
       setFont(ctx, look.verseWeight, sizes[i], look.verseFamily);
-      ctx.fillStyle = i === 0 ? look.verse1 : look.verse2;
+      ctx.fillStyle = i % 2 === 0 ? look.verse1 : look.verse2;
       drawLine(ctx, line, look.x, y, verseHeights[i], look.align);
       y += verseHeights[i];
+      if (multi && i === 1) y += coupletGap;
     });
 
-    if (lines.length) y += look.poetGap;
+    if (lines.length) y += poetGap;
     setFont(ctx, look.poetWeight, look.poetSize, look.poetFamily);
     ctx.fillStyle = look.poetColor;
     drawLine(ctx, poetName || '', look.x, y, poetHeight, look.align);
@@ -344,10 +425,10 @@
     const chipsGap = hasChips ? 18 : 0;
     const timeH = 51.2;
     const urlH = 55.2;
+    // Keep chips and the date where they were. The URL used to sit under them.
     const metaH = chipsH + chipsGap + timeH + 40 + urlH;
     const metaTop = look.metaBottom - metaH;
     const timeTop = metaTop + chipsH + chipsGap;
-    const urlTop = timeTop + timeH + 40;
 
     if (hasChips) {
       setFont(ctx, 600, 34, 'HaalRavi');
@@ -377,9 +458,13 @@
     drawLine(ctx, whenLabel || '', look.x, timeTop, timeH, look.align);
 
     const url = username ? 'heyraan.com/' + username : 'heyraan.com';
+    const urlTop = look.urlBottom - urlH;
     ctx.direction = 'ltr';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
     setFont(ctx, 400, 32, MONO);
-    drawLine(ctx, url, look.x, urlTop, urlH, look.align);
+    const urlBox = metrics(ctx, url);
+    ctx.fillText(url, look.urlX, baselineFor(urlTop, urlH, urlBox));
   }
 
   function periodWord(hour) {

@@ -1,0 +1,13 @@
+/* Dark theme concepts. Card base (.card, .poem, .meta, .chip) comes from cards.css. */
+body { background: #1b1c1f; color: #e8e6e1; }
+.bar button { border-color: #ffffff33; }
+.bar button[aria-pressed="true"] { background: #e8e6e1; border-color: #e8e6e1; color: #16171a; }
+body.single { background: none; }
+
+/* One gray tone, dark folds */
+.sayeh { background: #0a0a0b; color: #ececee; --chip-bg: #ffffff0f; --chip-fg: #b9b9be; }
+.sayeh .poem { right: 90px; left: 90px; top: 970px; height: 450px; justify-content: center; gap: 28px; }
+.sayeh .verse { font-weight: 700; line-height: 1.85; }
+.sayeh .second { color: #a4a4aa; }
+.sayeh .poet { font-size: 44px; font-weight: 500; color: #6f6f76; }
+.sayeh .meta { right: 90px; left: 90px; bottom: 220px; color: #77777e; }

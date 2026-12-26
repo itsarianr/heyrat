@@ -113,6 +113,7 @@ app.locals.assets = {
     noghte: assetUrl('/haal/bg/noghte.jpg'),
     kashi: assetUrl('/haal/bg/kashi.jpg'),
     mahtab: assetUrl('/haal/bg/mahtab.jpg'),
+    sayeh: assetUrl('/haal/bg/sayeh.jpg'),
     poster: assetUrl('/haal/bg/poster.jpg')
   }
 };
